@@ -1,7 +1,7 @@
 # HANDOFF - SAITENSPRUNG (strings, all computed, no samples)
 
 ## State (23.12.2026)
-- Sound engine and a panel design (docs/panel.jpg, docs/panel-idle.jpg; shown, verdict open): no plugin shell, no PR yet. Listening round 2 is out, verdict open.
+- Sound engine and a panel design (docs/panel.jpg, docs/panel-idle.jpg; shown, verdict open): no plugin shell, no PR yet. Listening round 3 is out, verdict open (round 2 was not judged; instead eight recordings came: this is how it has to sound).
 - Round 1 rejected: cello and viola "too synthetic, ROMpler", violin "note changes too sudden, every change is different with real players", orchestra "chopped", double bass "nothing like a deep string". Nothing was said about deep choir, spiccato/pizzicato and tremolo.
 - First the sound, then the panel (quality of NACHTEULE / PUSTEKUCHEN).
 
@@ -35,7 +35,14 @@
 - Chords: a tone that both chords share is held, the players of a released tone walk to the nearest new one (`noteOff` lingers 60-130 ms).
 - Soloists' wood: cello and viola from Sonatina Symphonic Orchestra (CC Sampling Plus 1.0, only curves, name it in readme and manual), bass from D. Smolken's Rubner bass (CC0). `trim.py fix` trims the curves after `wood.py`.
 
+## Round 3: tuned to eight reference recordings (private, never in the repo: violin, two celli - the second, deep one counts -, viola, double bass, quartet, two orchestras)
+- `refs.py [fit] [v2 va vn vc cb]` plays the same notes as the recording and compares colour (third octaves), movement of the level, order (overtones against what lies between). `fit` lays the difference onto the solo wood. `geige.py`: slides, vibrato. `bach.py` finds the notes of the bass recording from the score (BWV 1007). `round3.py` the examples. The recordings are expected in /home/claude/work (KONTRA, GEIGE, CELLO, CELLO2, BRATSCHE, QUARTETT, ORCH1, ORCH2 .wav): ask for them again in a new chat, only `refs.py` / `round3.py` comparisons need them.
+- What was missing: four strings that ring on and shake each other over the bridge (passive junction in `Str::run(body)`), singing slides on one string (4-6 semitones 110-125 ms, an octave 300 ms), an arm that breathes (2-3 dB, faster on the violin), late vibrato at 5 Hz, none on an open string, much more hair noise (`AIR`, `CLEAN`), a tail of two seconds, a bow that is spared on long notes.
+- Orchestra: never move all voices at once. Each voice is its own `line`.
+
 ## Open
+- Violin and viola move their level a little less than the real ones (1.0 / 1.1 dB against 1.6 / 2.2); our tone is cleaner in the lowest overtones.
+- Soloists all sit in the middle: seats for a quartet are panned in `round3.py` only, the engine needs them.
 - No real phrase of cello and viola to compare with. Muted strings (`sord`) are built, not yet heard.
 - CPU: the big orchestra is slower than real time on two slow cores (longer woods: do them by FFT, one core per section). Has to get lighter before the plugin.
 - Plugin shell from PUSTEKUCHEN (`src/`), panel, manual, card.

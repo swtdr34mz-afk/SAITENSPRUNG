@@ -10,7 +10,8 @@ struct Str {
     Delay nut, br, tn, tb;                 /* bending: finger side and bridge side; twisting: the same */
     float fs = 96000, T = 200, T2 = 200, x = 1, dx = 0, beta = .1f; float zn = 0, zb = 0, ztn = 0, ztb = 0, an = .3f, ab = .3f, gn = .995f, gb = .99f; bool slip = true; float tw = .32f, rough = 0, n1 = 0, out = 0, heat = 0, lagN = 0, lagB = 0; float gainSlip = 0;
     static constexpr float MUS = .8f, MUD = .3f; float V0 = .09f;   /* V0: how fast the hair lets go, follows the speed of the bow */
-    void init(float rate, float lowest) { fs = rate; const int n = (int)(rate / lowest) + 32; nut.init(n); br.init(n); tn.init(n); tb.init(n); }
+    void init(float rate, float lowest) { fs = rate; const int n = (int)(rate / lowest) + 32; nut.init(n); br.init(n * 2 / 5); tn.init(n / 4); tb.init(n / 10 + 8); }
+    void hush(float g) { for (auto *d : {&nut, &br, &tn, &tb}) for (float &v : d->b) v *= g; zn *= g; zb *= g; ztn *= g; ztb *= g; out *= g; }
     void clear() { nut.clear(); br.clear(); tn.clear(); tb.clear(); zn = zb = ztn = ztb = 0; slip = true; out = 0; }
     /* the delay of a one-pole low-pass for the ground tone, in samples */
     static float lag(float a, float w) { return std::atan2(a * std::sin(w), 1 - a * std::cos(w)) / w; }
@@ -21,10 +22,11 @@ struct Str {
     void pitch(float hz) { T = fs / hz - lagN - lagB; }
     /* the finger comes down somewhere else: the old length fades into the new one within `sec` */
     void hop(float hz, float sec) { T2 = T; pitch(hz); x = 0; dx = 1 / (sec * fs); }
-    float run(float vb, float fb, float noise) {
+    /* body: what the other strings do to the bridge at this moment */
+    float run(float vb, float fb, float noise, float body = 0) {
         const float dB = std::max(1.02f, beta * T), dN = std::max(1.02f, T - dB);
         float a = nut.read(dN - 1); if (x < 1) { x += dx; a = a * x + nut.read(std::max(1.02f, T2 - dB) - 1) * (1 - x); }
-        const float b = br.read(dB - 1); zn = a * (1 - an) + zn * an; zb = b * (1 - ab) + zb * ab; const float fromN = -gn * zn, fromB = -gb * zb;
+        const float b = br.read(dB - 1); zn = a * (1 - an) + zn * an; zb = b * (1 - ab) + zb * ab; const float fromN = -gn * zn, fromB = -gb * zb + body;
         const float tB = std::max(1.02f, dB * .19f), tN = std::max(1.02f, dN * .19f); ztn += .55f * (tn.read(tN - 1) - ztn); ztb += .55f * (tb.read(tB - 1) - ztb); const float uN = -.86f * ztn, uB = -.80f * ztb;
         const float vh = fromN + fromB + uN + uB; float F = 0;
         if (fb > 1e-6f) {

@@ -8,7 +8,7 @@ namespace ss
 {
 struct Set { float volume = .5f, room = .25f, size = .45f, stage = .4f, sag = .4f, sord = 0; Hands h; };
 struct Orchestra {
-    static constexpr int N = 160, WOODS = 16; Player p[N]; Wood w[WOODS]; Half half[WOODS]; bool live[WOODS]{}; int quiet[WOODS]{}; float woodL[WOODS]{}, woodR[WOODS]{}; Set s; float sr = 48000, expr = 1, bend = 0, sordNow = -1; uint32_t clock = 0; Rng dice; Reverb rev; Guard guard; Stage stage; Sag sag; float bus[WOODS][CB * 2]{}, bl[CB]{}, br[CB]{}; int at = CB;
+    static constexpr int N = 160, WOODS = 16; Player p[N]; Wood w[WOODS]; Half half[WOODS]; bool live[WOODS]{}; int quiet[WOODS]{}; float woodL[WOODS]{}, woodR[WOODS]{}; Set s; float sr = 48000, expr = 1, bend = 0, sordNow = -1; uint32_t clock = 0; Rng dice; Reverb rev; Guard guard; Stage stage; Sag sag; float hz1[WOODS]{}, hz2[WOODS]{}; float bus[WOODS][CB * 2]{}, bl[CB]{}, br[CB]{}; int at = CB;
     /* wood 0-3: the four soloists; 4-15: three per section */
     void prepare(float r) { sr = r; for (int i = 0; i < N; ++i) p[i].prepare(2 * r, i); dice.s = 0x51b7c3u; rev.init(r); guard.prepare(r, .7f); stage.prepare(r); sag.prepare(r); build(); }
     void build() {
@@ -32,7 +32,7 @@ struct Orchestra {
     void block() {
         const float dt = CB / sr; if (s.sord != sordNow) build(); for (auto &v : vo) if (v.key >= 0 && !v.gate && (v.rel += dt) > .5f) v.key = -1;
         bool used[WOODS]{}; for (auto &a : p) { if (a.qT >= 0) { a.qT -= dt; if (a.qT < 0) a.start(a.qIn, a.qKey, a.qVel, s.h, a.qBound && a.on, 0); } if (a.qOff >= 0) { a.qOff -= dt; if (a.qOff < 0) { a.stop(); } } if (!a.on) continue; if (!used[a.bus]) { used[a.bus] = true; if (true) std::fill(bus[a.bus], bus[a.bus] + CB * 2, 0.f); } a.hands(s.h, clampf(a.vel * expr, 0, 1.05f), bend * 100); a.run(bus[a.bus], CB * 2, s.h); }
-        std::fill(bl, bl + CB, 0.f); std::fill(br, br + CB, 0.f); for (int k = 0; k < WOODS; ++k) { if (!used[k]) { if (quiet[k] > (int)(.05f * sr)) continue; quiet[k] += CB; std::fill(bus[k], bus[k] + CB * 2, 0.f); } else quiet[k] = 0; float d[CB]; for (int i = 0; i < CB; ++i) d[i] = half[k].run(bus[k][2 * i], bus[k][2 * i + 1]); w[k].run(d, bl, br, CB, woodL[k], woodR[k]); }
+        std::fill(bl, bl + CB, 0.f); std::fill(br, br + CB, 0.f); for (int k = 0; k < WOODS; ++k) { if (!used[k]) { if (quiet[k] > (int)(.05f * sr)) continue; quiet[k] += CB; std::fill(bus[k], bus[k] + CB * 2, 0.f); } else quiet[k] = 0; float d[CB]; for (int i = 0; i < CB; ++i) d[i] = half[k].run(bus[k][2 * i], bus[k][2 * i + 1]); { const int fam = k < 4 ? k : (k - 4) / 3; static const float LO[4] = {110, 80, 42, 26}; const float c = 1 - std::exp(-TAU * LO[fam] / sr); for (int i = 0; i < CB; ++i) { hz1[k] += c * (d[i] - hz1[k]); float v = d[i] - hz1[k]; hz2[k] += c * (v - hz2[k]); d[i] = v - hz2[k]; } } w[k].run(d, bl, br, CB, woodL[k], woodR[k]); }
         at = 0; }
     void render(float *l, float *r, int n) {
         rev.set(sr, s.size, .35f, .55f, .42f); sag.set(s.sag); const float vol = s.volume * .22f; for (int i = 0; i < n; ++i) { if (at >= CB) block(); float a = bl[at] * vol, b = br[at] * vol; ++at; sag.run(a, b);
