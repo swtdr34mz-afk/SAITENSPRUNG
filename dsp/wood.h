@@ -12,7 +12,7 @@ inline void fft(std::vector<Cx> &a, bool inv) { const size_t n = a.size(); for (
 struct Wood {
     static constexpr int MAXN = 2048; int n = 1536; std::vector<float> h[2], x; int at = 0; float energy = 0; bool awake = false;
     /* curve: one of W_...; size: 1 = as measured, 1.03 = a slightly smaller box; seed: which instrument; wide: how differently it shines to both sides; mute: a clip on the bridge */
-    void make(const float *curve, float fs, float size, uint32_t seed, float wide, float mute, int len) {
+    void make(const float *curve, float fs, float size, uint32_t seed, float wide, float mute, int len, float smear) {
         n = len; const int F = 8192; const int H = F / 2; Rng r; r.s = seed * 2654435761u + 17; for (int i = 0; i < 5; ++i) r.bi();
         struct M { double f, bw, a, b; }; std::vector<M> m; for (double f = 330; f < 17000;) { m.push_back({f, f / (26 + 22 * r.uni()) , r.bi() > 0 ? .5 + r.uni() : -.5 - r.uni(), r.bi() > 0 ? .5 + r.uni() : -.5 - r.uni()}); f += (38 + 50 * r.uni()) * (1 + f / 5000); }
         for (int c = 0; c < 2; ++c) {
@@ -23,7 +23,12 @@ struct Wood {
                 if (mute > 0) { const double o = std::log2(f / 700); db -= mute * (o > 0 ? 11 * (1 - std::exp(-o * 1.1)) + (f > 1200 ? 1.5 : 0) : 0); }
                 if (f > 15000) db -= 24 * std::log2(f / 15000); const double L = db * .115129254649702; a[(size_t)i] = L; if (i && i < H) a[(size_t)(F - i)] = L; }
             /* no answer before the question: the smallest phase that belongs to this curve */
-            fft(a, true); for (int i = 1; i < H; ++i) a[(size_t)i] *= 2.; for (int i = H + 1; i < F; ++i) a[(size_t)i] = 0; fft(a, false); for (auto &z : a) z = std::exp(z); fft(a, true);
+            fft(a, true); for (int i = 1; i < H; ++i) a[(size_t)i] *= 2.; for (int i = H + 1; i < F; ++i) a[(size_t)i] = 0; fft(a, false); for (auto &z : a) z = std::exp(z);
+            /* the plates ring on and answer from everywhere at once: every frequency comes out a little later and at its own time.
+               Same colour, but the sharp tick in every wave (the buzz of a synthesizer) is gone, as in the real box */
+            { Rng q; q.s = seed * 7919u + 5; for (int i = 0; i < 6; ++i) q.bi(); Rng q2 = q; for (int i = 0; i < 3 + c * 4; ++i) q2.bi(); std::vector<Cx> u((size_t)F), v((size_t)F); const int m0 = std::min(F / 2, (int)(smear * 6 * fs)); for (int i = 0; i < m0; ++i) { const double e = std::exp(-i / (smear * fs)); u[(size_t)i] = q.bi() * e; v[(size_t)i] = q2.bi() * e; } u[0] += .9; v[0] += .9; fft(u, false); fft(v, false);
+              for (int i = 0; i <= H; ++i) { const double f = (double)i * fs / F, w = std::min(1., std::max(0., (f - 350) / 900)) * wide; Cx z = u[(size_t)i] / (std::abs(u[(size_t)i]) + 1e-12); if (c) { z = z * (1 - w) + v[(size_t)i] / (std::abs(v[(size_t)i]) + 1e-12) * w; z /= std::abs(z) + 1e-12; } a[(size_t)i] *= z; if (i && i < H) a[(size_t)(F - i)] = std::conj(a[(size_t)i]); } }
+            fft(a, true);
             h[c].assign((size_t)n, 0.f); for (int i = 0; i < n; ++i) { const float w = i < n * 2 / 3 ? 1.f : .5f + .5f * std::cos(PI * (i - n * 2 / 3) / (n / 3.f)); h[c][(size_t)(n - 1 - i)] = (float)a[(size_t)i].real() * w; } }
         x.assign((size_t)n * 2, 0.f); at = 0; energy = 0; }
     void clear() { std::fill(x.begin(), x.end(), 0.f); awake = false; energy = 0; }

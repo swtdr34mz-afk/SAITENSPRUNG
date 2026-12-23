@@ -6,18 +6,22 @@ def line(notes,inst,b,breath,who=0,ln=1,start=.25,tail=2.4,seed=1,**k):
     """notes: (beats, key|None, strength, bound to the next one?); breath: (beat, 0..1)"""
     E=[];t=start;g=np.random.default_rng(seed+inst*7)
     for n,(d,key,v,bd) in enumerate(notes):
-        h=t+(g.normal()*.010 if n else 0)
+        h=t+(g.normal()*.018 if n else 0);v=float(np.clip(v+g.normal()*.035,.05,1))
         if key is not None: E+=[(h,'on',inst,key,v,who,ln),(t+d*b+(.035 if bd else -.05-.03*d*b),'off',inst,key)]
         t+=d*b
     T=t+tail;a,x=curve([(start+p*b,q) for p,q in breath],T);E+=[(u,'set','expr',c) for u,c in zip(a,x)]
     q=dict(room=0,stage=0,sag=0,volume=.5,vib=.5,vibHz=5.5,attack=.45,life=.55);q.update(k);return render(E,T,**q)
 def group(chords,b,breath,parts,start=.3,tail=4,extra=None,**k):
     """chords: (beats, keys, strength); parts(key)->[(inst, players)]"""
-    E=[];t=start;g=np.random.default_rng(3)
-    for d,keys,v in chords:
-        for key in keys:
-            for inst,n in parts(key): h=t+abs(g.normal())*.012;E+=[(h,'on',inst,key,float(np.clip(v+g.normal()*.02,.05,1)),n,0),(t+d*b+.02,'off',inst,key)]
+    E=[];t=start;g=np.random.default_rng(3);live={}
+    for n,(d,keys,v) in enumerate(chords):
+        want={(i,k):m for k in keys for i,m in parts(k)}
+        # a tone that both chords share is held, the others lead to their neighbour
+        for q in [q for q in live if q not in want]: E.append((t-.012,'off',*q));live.pop(q)
+        for q,m in want.items():
+            if q not in live: E.append((t+abs(g.normal())*.010,'on',*q,float(np.clip(v+g.normal()*.02,.05,1)),m,0));live[q]=1
         t+=d*b
+    for q in live: E.append((t,'off',*q))
     T=t+tail;a,x=curve([(start+p*b,q) for p,q in breath],T);E+=[(u,'set','expr',c) for u,c in zip(a,x)]
     q=dict(room=0,stage=0,sag=0,volume=.11,vib=.42,vibHz=5.3,attack=.3,life=.6);q.update(k);return render(E,T,**q)
 def mix(*xs):
@@ -30,6 +34,11 @@ def roomy(x,room=.2,size=.42,stage=.35):
     x=np.asarray(x,'f4');n=len(x);l=np.zeros(n,'f4');r=np.zeros(n,'f4');P=lambda a:a.ctypes.data_as(C.c_void_p);a=np.ascontiguousarray(x[:,0]);b=np.ascontiguousarray(x[:,1]);L.space(P(a),P(b),n,C.c_float(room),C.c_float(size),C.c_float(stage),P(l),P(r));return np.stack([l,r],1)
 def save(x,name,peak=.8):
     x=x/abs(x).max()*peak;e=np.where(abs(x).max(1)>1e-3)[0][-1];x=x[:min(len(x),e+4800)].copy();f=min(len(x),9600);x[-f:]*=np.linspace(1,0,f)[:,None]**2;sf.write('/tmp/o.wav',x,SR,subtype='PCM_16');subprocess.run(['ffmpeg','-y','-loglevel','error','-i','/tmp/o.wav','-b:a','256k',OUT+name+'.mp3']);e_,q=band(x.mean(1));print(name,round(len(x)/SR,1),'s; bands',q.round().astype(int))
+def pair(p,a,b,inst,lo,hi,**k):
+    x=load(p)[int(a*SR):int(b*SR)];x=x/abs(x).max();y,_=ours(x,inst,lo,hi,**k);R=dict(room=.10,size=.36,stage=.25);a=roomy(np.stack([x,x],1)*.3,**R);b=roomy(y,**R);return np.concatenate([a,np.zeros((30000,2)),fit_room(b,a)])
+BAD=REF.rsplit('/',2)[0]+'/badcase/'
+def d10(): return pair(BAD+'AuSep_4_db_35_Rondeau_01.wav',0,12.4,CB,38,300,vib=.3)
+def d11(): return pair(BAD+'AuSep_1_vn_01_Jupiter_01.wav',0,10,VN,180,2100)
 def d1():
     x=load(REF);x=x/abs(x).max();y,_=ours(x,vib=.5,attack=.6);R=dict(room=.10,size=.36,stage=.25);a=roomy(np.stack([x,x],1)*.3,**R);b=roomy(y,**R);return np.concatenate([a,np.zeros((30000,2)),fit_room(b,a)])
 def deep(k): return [(CB,5),(VC,4)] if k<41 else [(VC,6)] if k<52 else [(VC,4),(VA,4)] if k<60 else [(VA,6)]
@@ -68,6 +77,6 @@ def d8():
 def d9():
     n=[(3,43,.5,1),(1,41,.5,1),(3,38,.55,1),(1,36,.55,1),(4,34,.6,0),(2,33,.6,1),(2,31,.65,1),(4,29,.65,1),(6,28,.6,0)]
     return roomy(line(n,CB,.62,[(0,.7),(6,1),(12,.8),(18,1),(24,.3)],vib=.35),room=.13,size=.42,stage=.3)
-D={1:('1 Vergleich - erst echter Geiger dann wir',d1),2:('2 Tiefer Streicherchor',d2),3:('3 Cello solo',d3),4:('4 Geige solo',d4),5:('5 Bratsche solo',d5),6:('6 Grosses Streichorchester',d6),7:('7 Spiccato dann Pizzicato',d7),8:('8 Tremolo bis zum Knall',d8),9:('9 Kontrabass solo ganz tief',d9)}
+D={10:('V2 0 Vergleich Kontrabass - erst echt dann wir',d10),11:('V2 0 Vergleich Geige - erst echt dann wir',d11),1:('1 Vergleich - erst echter Geiger dann wir',d1),2:('V2 2 Tiefer Streicherchor',d2),3:('V2 3 Cello solo',d3),4:('V2 4 Geige solo',d4),5:('V2 5 Bratsche solo',d5),6:('V2 6 Grosses Streichorchester',d6),7:('V2 7 Spiccato dann Pizzicato',d7),8:('V2 8 Tremolo bis zum Knall',d8),9:('V2 9 Kontrabass solo ganz tief',d9)}
 if __name__=='__main__':
     for k in [int(a) for a in sys.argv[1:]] or D: save(D[k][1](),D[k][0])

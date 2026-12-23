@@ -1,8 +1,9 @@
 # HANDOFF - SAITENSPRUNG (strings, all computed, no samples)
 
 ## State (23.12.2026)
-- Sound engine only: no plugin shell, no panel, no PR yet. Listening round 1 (nine examples) is out, verdict open.
-- First the sound, then the panel (quality of NACHTEULE / PUSTEKUCHEN). Everything the listener rejected in the brass is watched here: beginnings, changes, endings, players that are not alike.
+- Sound engine only: no plugin shell, no panel, no PR yet. Listening round 2 is out, verdict open.
+- Round 1 rejected: cello and viola "too synthetic, ROMpler", violin "note changes too sudden, every change is different with real players", orchestra "chopped", double bass "nothing like a deep string". Nothing was said about deep choir, spiccato/pizzicato and tremolo.
+- First the sound, then the panel (quality of NACHTEULE / PUSTEKUCHEN).
 
 ## Code
 - `dsp/string.h` one string and one bow: waves for bending and twisting, friction with stick and slip, at twice the sample rate. The sawtooth of a bowed string, scratching and bow noise come out of it by themselves.
@@ -22,7 +23,13 @@
 - Beginnings were too perfect: real strokes rustle for 40-80 ms before the tone is in order, and need 50-200 ms to open.
 - The guard at the output must never work while playing: groups need a much lower level than soloists.
 
+- Round 1 matched the colour and still buzzed: the energy came as one tick per wave (`micro.py`, "pulse": cello 6-8 against 2.5 real). The wood now rings and scatters in time (`smear` in `wood.h`). Always look at this number, a spectrum does not show it.
+- Note changes (`changes.py`, two violin parts and one bass part): the pitch is between the notes for 5-18 ms, up to 50 (bass 37-66), holes of 3-15 dB for 20-40 ms, no two alike. `Player::start`: finger drops, hand slides, finger rolls, lands a little beside and corrects.
+- Drift of the hands must be smooth (two soft joints), otherwise it sounds rough: the bass gained 18 dB between the overtones.
+- Chords: a tone that both chords share is held, the players of a released tone walk to the nearest new one (`noteOff` lingers 60-130 ms).
+- Soloists' wood: cello and viola from Sonatina Symphonic Orchestra (CC Sampling Plus 1.0, only curves, name it in readme and manual), bass from D. Smolken's Rubner bass (CC0). `trim.py fix` trims the curves after `wood.py`.
+
 ## Open
-- Solo viola and solo cello use the wood of their sections (no free recording of a soloist found). Muted strings (`sord`) are built, not yet heard.
-- CPU: 60 players with 1.6 times real time on two slow cores; spiccato of the full orchestra is the worst case (slower than real time here). Has to get lighter before the plugin.
+- No real phrase of cello and viola to compare with. Muted strings (`sord`) are built, not yet heard.
+- CPU: the big orchestra is slower than real time on two slow cores (longer woods: do them by FFT, one core per section). Has to get lighter before the plugin.
 - Plugin shell from PUSTEKUCHEN (`src/`), panel, manual, card.

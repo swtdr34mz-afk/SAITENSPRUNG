@@ -15,7 +15,7 @@ def fit(rows,smooth):
     for a in range(nr): I.append(m);J.append(N+a);V.append(.01);Y.append(0);m+=1
     A=sp.csr_matrix((V,(I,J)),(m,N+nr+nk));x=lsqr(A,np.array(Y),iter_lim=4000)[0];res=A@x-np.array(Y);H=x[:N];t=x[N+nr:];print(len(rows),'recordings, left over %.1f dB'%np.sqrt((res[:m-nr-N]**2).mean()),'loud-soft (dB per full step) at 100..12000 Hz:',(t-t[1]).round(1));return H,t-t[1]
 G={}
-for nm,sel,s in(('VIOLIN_SOLO',lambda q:q['set'].startswith('Solo V'),1.2),('VIOLIN_ALL',lambda q:q['set'].startswith('Violin S'),1.5),('VIOLA_ALL',lambda q:q['set'].startswith('Viola'),1.5),('CELLO_ALL',lambda q:q['set'].startswith('Cello'),1.5),('BASS_SOLO',lambda q:q['inst']==3 and q['F']>30,1.2)):
+for nm,sel,s in(('VIOLIN_SOLO',lambda q:q['set'].startswith('Solo V'),1.2),('VIOLIN_ALL',lambda q:q['set'].startswith('Violin S'),1.5),('VIOLA_ALL',lambda q:q['set'].startswith('Viola'),1.5),('CELLO_ALL',lambda q:q['set'].startswith('Cello'),1.5),('BASS_ALL',lambda q:q['inst']==3 and q['set']!='Smolken' and q['F']>30,1.2),('BASS_SOLO',lambda q:q['set']=='Smolken' and q['F']>30 and q['r']>.8,1.1),('CELLO_SOLO',lambda q:q['set']=='SSO Cello' and q['r']>.8,1.),('VIOLA_SOLO',lambda q:q['set']=='SSO Viola' and q['r']>.8,1.)):
     H,t=fit([q for q in R if sel(q)],s);f=F0*2**(np.arange(N)/STEP);H=H-np.interp(np.log2(1000),np.log2(f),np.convolve(np.pad(H,6,'edge'),np.ones(13)/13,'valid'));G[nm]=(H,t)
 o=open(sys.argv[2],'w');o.write('/* Written by tools/wood.py: what the wood does to the force on the bridge (dB, every semitone from 30 Hz up). Measured on single notes\n   of VSCO 2 CE (CC0). Curves, no sound. */\nconstexpr int NW = %d;\n'%N)
 for n,(H,t) in G.items(): o.write('static const float W_%s[NW] = {%s};\n'%(n,','.join('%.1ff'%x for x in np.clip(H,-48,30))))
