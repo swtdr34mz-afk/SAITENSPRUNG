@@ -1,7 +1,7 @@
 # HANDOFF - SAITENSPRUNG (strings, all computed, no samples)
 
 ## State (23.12.2026)
-- Sound engine only: no plugin shell, no panel, no PR yet. Listening round 2 is out, verdict open.
+- Sound engine and a panel design (docs/panel.jpg, docs/panel-idle.jpg; shown, verdict open): no plugin shell, no PR yet. Listening round 2 is out, verdict open.
 - Round 1 rejected: cello and viola "too synthetic, ROMpler", violin "note changes too sudden, every change is different with real players", orchestra "chopped", double bass "nothing like a deep string". Nothing was said about deep choir, spiccato/pizzicato and tremolo.
 - First the sound, then the panel (quality of NACHTEULE / PUSTEKUCHEN).
 
@@ -10,6 +10,12 @@
 - `dsp/player.h` two hands: strings, slurs, string crossings, bow direction and bow length (a long note turns the bow round), opening of a stroke, hair noise (`rub`), vibrato, spiccato, tremolo, pizzicato.
 - `dsp/wood.h` + `wood.inc` the body: measured curve, small resonances made up per instrument, minimum phase, stereo. One filter per wood, not per player.
 - `dsp/engine.h` the orchestra: soloists and sections of single players on three woods each. `room.h` from the sisters (stage, SAG, reverb, guard).
+
+## Panel (15 x 9.6 units, 1500 x 960; family of FLUEGELSCHLAG, NACHTEULE, HEILANDZACK)
+- Window: bass, cello, viola, violin before a velvet curtain at night. What sounds glows out of the f-holes, its bow leaves the hook and moves as in the engine (direction, speed, turn), the strings blur.
+- `tools/design/shape.py` outline, f-holes, arching, varnish as pictures; `scene.py OUT PERCENT SAMPLES night|glowN|bowN|restN|map` the layers (`map` writes scene.json: where bridge, strings and bow are); `front.py OUT 100 36 panel|key|knob [turns]`; `preview.py` puts them together (still, film), `film.py` its music. Finished layers: `res/design/`. All knob turns (0-95) still to render. About 50 minutes on two cores for everything.
+- picture = film(bloom(night + glow * level)), linear light, `grade.py`; bows with alpha on top. Later one bow, one glow per instrument to repaint, never the whole window.
+- Columns `PX(i) = 82 + 1336/13 * (i + .5)`, y 818. Four strokes (ARCO SPICCATO TREMOLO PIZZICATO), then BITE HAIR PLACE | VIBRATO SLIDE | PLAYERS SLOPPY | HALL VOLUME. PLAYERS 1 = a soloist. SLOPPY = `Hands::life`. Click on an instrument chooses it (to be built). MUTE (`sord`) has no place yet: idea, a click on the bridge puts a mute on it.
 
 ## Tools (`sh tools/build.sh` first)
 - `demos.py [1-9]` examples. `check.py` wrong notes and clicks in the solos. `speak.py` does every note on every instrument speak.
