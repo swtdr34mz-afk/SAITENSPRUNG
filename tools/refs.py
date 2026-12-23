@@ -1,12 +1,13 @@
 """The three references (outside the repo) against ours, same notes, same room.   python3 refs.py [fit] [vn vc cb]
 prints: colour in third octaves, how the level moves, vibrato, order of the sound (overtones against what lies between), pulse"""
-from geige import *;import geige,re as Q;from micro import micro
+from geige import *;import geige,json,os,re as Q;from micro import micro
 C_=[(1.0,43,0),(2.17,39,0),(2.42,45,1),(3.10,46,1),(3.68,48,1),(4.46,46,1),(4.60,45,1),(5.80,46,0),(6.65,48,1),(6.97,46,1),(7.66,36,0),(7.90,45,1),(8.64,39,0),(8.80,45,1),(9.05,55,0),(9.33,54,1),(9.58,55,1),(10.50,36,0),(10.66,37,1),(10.78,49,1),(11.34,46,1),(11.52,45,1),(12.26,43,1),(12.55,42,1),(12.90,45,0),(13.24,43,1),(13.68,39,0),(14.0,41,1),(14.72,38,0),(15.54,40,1),(15.66,42,1),(15.90,45,1),(16.34,43,0),(16.64,42,1),(17.06,39,0),(17.95,45,0),(18.22,39,0),(18.40,38,1),(18.98,40,0),(19.22,42,1),(19.57,45,1),(20.32,50,0),(20.44,52,1),(20.72,54,1),(21.14,57,1),(21.64,38,0),(21.88,62,0),(22.35,64,1),(23.60,66,1),(25.22,69,1),(27.0,None,0)]
+PF=os.path.dirname(os.path.abspath(__file__))+'/play.json';PLAY=json.load(open(PF)) if os.path.exists(PF) else {}   # how strong the real player took each note (fitted by partials.py)
 def line_(x,M,inst,tune,span,base=.84,**k):
     r=20*np.log10(np.sqrt(np.convolve(x**2,np.ones(3600)/3600,'same'))+1e-6);top=np.percentile(r,97);E=[]
     for (a,key,bd),(b,k2,b2) in zip(M,M[1:]):
         if key is None: continue
-        v=float(np.clip(base+(np.percentile(r[int((a+.04)*SR):int(b*SR)],65)-top)/26,.2,1));E+=[(a-.02,'on',inst,key,v,0,1),(b+(.012 if b2 else -.03),'off',inst,key)]
+        v=float(np.clip(base+(np.percentile(r[int((a+.04)*SR):int(b*SR)],65)-top)/26+PLAY.get(str(inst),{}).get('%.2f'%a,0),.15,1.05));E+=[(a-.02,'on',inst,key,v,0,1),(b+(.012 if b2 else -.03),'off',inst,key)]
     q=dict(room=0,stage=0,sag=0,volume=.4,vib=.45,vibHz=4.9,attack=.45,life=.6,slide=.5,bend=tune);q.update(k);return render(E,span,quiet=True,**q)
 def cb_notes(): N=J['notes'];return [(a,k,0 if i%8==0 else 1) for i,(a,b,k,l) in enumerate(N)]+[(N[-1][1],None,0)]
 C2_=[(.86,53,0),(1.05,55,1),(1.10,53,1),(1.27,55,1),(3.57,53,0),(4.06,51,1),(4.28,50,1),(4.52,48,1),(4.75,47,1),(6.05,48,1),(8.85,None,0),(11.33,36,0),(16.60,47,0),(17.25,50,1),(17.45,49,1),(17.66,53,1),(18.12,48,0),(18.40,47,1),(18.75,48,1),(18.95,None,0)]
@@ -27,4 +28,4 @@ if __name__=='__main__':
         inst,p,_,tune,T,s,nm,lo,_=INST[w];x,y,m=pair(w);z=y.mean(1);sl=slice(int(s[0]*SR),int(s[1]*SR));f,a=third(x[sl],lo=lo,n=int(3*np.log2(14000/lo)));_,b=third(z[sl],lo=lo,n=len(a));d=a-b
         print(w,'moves dB, order low/mid/high: real',stats(x,m,tune,lo),'ours',stats(z,m,tune,lo));print('  Hz  ',f.astype(int));print('  diff',d.round().astype(int))
         if fit:
-            p=os.path.dirname(os.path.abspath(__file__))+'/../dsp/wood.inc';t=open(p).read();r=Q.search(r'W_%s_SOLO\[NW\] = \{(.*?)\}'%nm,t);v=np.array([float(q.rstrip('f')) for q in r[1].split(',')]);hz=30*2**(np.arange(112)/12);d=np.where(a<-46,d*.4,d);v=v+np.clip(np.interp(np.log2(hz),np.log2(f),d),-8,8)*.6;open(p,'w').write(t.replace(r[1],','.join('%.1ff'%q for q in v)))
+            p=os.path.dirname(os.path.abspath(__file__))+'/../dsp/wood.inc';t=open(p).read();r=Q.search(r'W_%s_SOLO\[NW\] = \{(.*?)\}'%nm,t);v=np.array([float(q.rstrip('f')) for q in r[1].split(',')]);hz=30*2**(np.arange(112)/12);d=np.where(a<-46,d*.4,d);d=d*np.clip(np.log2(f/1900)/.6,0,1) if 'top' in sys.argv else d;v=v+np.clip(np.interp(np.log2(hz),np.log2(f),d),-8,8)*.6;open(p,'w').write(t.replace(r[1],','.join('%.1ff'%q for q in v)))

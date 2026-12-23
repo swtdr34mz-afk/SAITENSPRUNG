@@ -1,4 +1,4 @@
-"""Listening round 3: references next to ours, then our own music with independent voices.  python3 round3.py [name ...]"""
+"""Listening round 4: references next to ours, then our own music with independent voices.  python3 round4.py [name ...]"""
 from refs import *;import demos
 from demos import roomy,save,mix,curve
 def voice(notes,inst,who,ln,b,start=.4,breath=None,tail=5,seed=0,**k):
@@ -36,7 +36,7 @@ def orchestra():
     k=dict(volume=.09,vib=.40,attack=.25,breath=br);y=mix((voice(v1,VN,8,1,b,**k),1),(voice(v2,VN,6,2,b,seed=3,**k),.8),(voice(va,VA,6,1,b,**k),.9),(voice(vc,VC,6,1,b,**k),1),(voice(vb,CB,4,1,b,**k),1));return roomy(y,room=.34,size=.55,stage=.5)
 def bach():
     x,y,m=pair('cb');return y
-D={'cello':('V3 1 Cello tief',cello),'quartett':('V3 2 Streichquartett',quartet),'orch':('V3 3 Streichorchester',orchestra),'a':('V3 4 Vergleich tiefes Cello - erst deins dann wir',lambda:ab('v2',.8,18.8)),'b':('V3 5 Vergleich Geige - erst deine dann wir',lambda:ab('vn',.6,14.9)),'c':('V3 6 Vergleich Bratsche - erst deine dann wir',lambda:ab('va',1.0,10.4)),'d':('V3 7 Vergleich Kontrabass - erst deiner dann wir',lambda:ab('cb',2.5,15.5))}
+D={'cello':('V4 1 Cello tief',cello),'quartett':('V4 2 Streichquartett',quartet),'orch':('V4 3 Streichorchester',orchestra),'a':('V4 4 Vergleich tiefes Cello - erst deins dann wir',lambda:ab('v2',.8,18.8)),'b':('V4 5 Vergleich Geige - erst deine dann wir',lambda:ab('vn',.6,14.9)),'c':('V4 6 Vergleich Bratsche - erst deine dann wir',lambda:ab('va',1.0,10.4)),'d':('V4 7 Vergleich Kontrabass - erst deiner dann wir',lambda:ab('cb',2.5,15.5))}
 if __name__=='__main__':
     for k in sys.argv[1:] or D:
         x=D[k][1]();save(x,D[k][0])
