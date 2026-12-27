@@ -3,7 +3,7 @@
 ## State (27.12.2026)
 - **Rounds 1 to 4 (everything computed) were rejected outright.** Same as with the brass sister: computed soloists are always heard as artificial. Do not send them again.
 - **Round 5: real, free recordings, moved by a player** (`tools/real/`): "already better". **The orchestra is approved ("very good"): never change it** (`demo.py orchestra`, its players use `ORCH`).
-- Wanted then: more bow, fatter, and note changes that are BOWED, not a dull slide like a synth; the violin was the weakest. Round 6 answers this (violin, cello, viola, bass, quartet), verdict open. No plugin shell, no PR yet. Panel design shown, verdict open.
+- Wanted then: more bow, fatter, and note changes that are BOWED, not a dull slide like a synth; the violin was the weakest. Round 6 (new stroke at every note): "changes better, but a touch too much attack: in legato the bow stays on the string, it is stroked over to the next one, the attack is a carpet, not a blow". Round 7 (`lay=1`) answers this, verdict open. No plugin shell, no PR yet. Panel design shown, verdict open.
 
 ## How it works (`tools/real`, offline Python; recordings expected in /home/claude/ref and /home/claude/work/vsco)
 - `bank.py`: takes string and wood apart. Overtone levels of all recordings give the wood curve (plus small made-up resonances), every tone is stored without its wood. The player bends only the string; the wood follows behind and stands still. A held tone stays exactly the recording, vibrato glitters, slides keep their colour.
@@ -12,6 +12,7 @@
 - Checks: `gegen.py w from to` picture real above ours (LOOK AT IT), `ordnung.py` tone against noise, `pruef.py` tuning, evenness, response, `klick.py`, `mess.py` what the reference players do.
 
 - Note changes (`stroke=1`): no pitch slide at all. The bow almost stops, the old string rings, the hair scratches for 100 ms, the new note starts with its own real beginning plus the upper part of a real short stroke (`biss.py`). `wechsel.py` measures the moment of the change: in the references the hair rises by 5 (cello) to 11 dB (violin) from 50 ms before to 100 ms after, the tone dips 3 to 5 dB.
+- Legato (`lay=1`): the bow lies on the string. No new beginning and no bite, the next tone comes out of the middle of a stroke, both tones pass into each other (45-70 ms on one string, 85-135 ms across), the new one grows for 130-220 ms, the hair runs through as a carpet. Bites only where a phrase begins, and softly. `weich.py` compares the hardness of the beginnings with the references (violin the same within .1 dB), `weich_demo.py` hammered against lying.
 - Fat: `fett()` in `demo.py` (belly, density), takes of stronger strokes made darker (`push`), more hair between the overtones (`haze`).
 
 ## Sources (credits for readme, manual, card)

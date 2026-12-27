@@ -63,7 +63,7 @@ def strings(keys,op,dur=None,sul=1.,stay=None):
     j=int(cost[-1].argmin());o=[j]
     for i in range(n-1,0,-1): j=back[i,j];o.append(j)
     return o[::-1]
-def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,secs=None,life=1.,expr=None,ring=1.,haze=0.,sul=1.,stroke=0.,hair=2.,bite=.6,push=.06,detail=None,span=17,tune=0.,swell=2.2):
+def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,secs=None,life=1.,expr=None,ring=1.,haze=0.,sul=1.,stroke=0.,hair=2.,bite=.6,push=.06,lay=0.,detail=None,span=17,tune=0.,swell=2.2):
     """notes: (start,end,key,strength,bound[,slide seconds])"""
     rng=np.random.default_rng(seed);N=[]
     for q in notes:                                   # a bow is only so long
@@ -86,6 +86,10 @@ def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,
     best_rough={}
     for r in bank.R:
         if 'rough' in r: best_rough[r['key']]=min(best_rough.get(r['key'],0),r['rough'])
+    def roll(q,p):
+        """how the lying bow goes over from p to q: decided once, both tones keep to it"""
+        if 'roll' in q: return
+        q['fast']=float(np.clip(min(q['b']-q['a'],p['b']-p['a'])/.42,.55,1.2));q['roll']=((.085+.050*rng.random()) if p['s']!=q['s'] else (.045+.025*rng.random()))*q['fast'];q['grow']=(.13+.09*rng.random())*q['fast']*{'cello':1.15,'bass':1.3}.get(bank.inst,1.);q['in']=q['a']-.45*q['roll']
     lastb=[]
     used=[];chain=None;old=None;info=[]
     vr=vib[1]*(1+.05*slow(rng,len(t),.5,1.));vp=2*np.pi*np.cumsum(vr)/SR+rng.random()*6.28
@@ -115,7 +119,8 @@ def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,
         can=k>bank.open[q['s']] or bank.inst.startswith('viol')
         if d>.24 and can: dep=smo((t-a-(.10+.10*rng.random()))/(.22+.2*rng.random()))*min(1,(d/.7))*(1-.8*smo((t-(b-.05))/.06) if nx and nx['bd'] and not nx['turn'] else 1)*(.75+.5*rng.random())
         if kind=='turn': dep=np.maximum(dep,.9*(t>=a-.1))
-        s0=a-.022-.012*rng.random() if kind=='stroke' else q['arr']-.012 if kind=='same' else a-.014 if kind=='cross' else a-.03 if kind=='turn' else a;xf=(.030+.020*rng.random())*(3.2 if bank.sec else 1.25 if bank.inst in('cello','bass') else 1)
+        if kind=='stroke' and lay: roll(q,p)
+        s0=q['in'] if kind=='stroke' and lay else a-.022-.012*rng.random() if kind=='stroke' else q['arr']-.012 if kind=='same' else a-.014 if kind=='cross' else a-.03 if kind=='turn' else a;xf=(.030+.020*rng.random())*(3.2 if bank.sec else 1.25 if bank.inst in('cello','bass') else 1)
         if kind=='turn': xf=.07
         # how long does it sound
         nk=None if nx is None else('new' if not nx['bd'] else 'turn' if nx['turn'] else 'stroke' if stroke and not nx['sl'] else 'same' if nx['s']==q['s'] else 'cross');s1=b+.20 if nk in('same','turn') else b+1.6
@@ -139,7 +144,9 @@ def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,
         quick={'violin':.055,'violin2':.055,'viola':.075,'cello':.060,'bass':.100}.get(bank.inst,.15)*(1.5-.7*v)*(.8+.5*rng.random())
         if kind=='new': start=float(on-int(.004*SR)+max(0,int((r['half']-quick)*SR)))
         elif kind=='stroke':                             # a new stroke: its real beginning, quickly
+            if lay: roll(q,p)
             qk={'violin':.034,'violin2':.034,'viola':.045,'cello':.045,'bass':.070}.get(bank.inst,.1)*(.8+.6*rng.random());start=float(on-int(.004*SR)+max(0,int((r['half']-qk)*SR)))
+            if lay: start=float(on+int((max(.20,r['half'])+.22*rng.random())*SR)) if r['len']>1.2 else float(on+int(.12*SR))   # the bow lies on the string: no new beginning, the middle of a stroke
         else:
             start=on+int((.22+.25*rng.random())*SR) if r['len']>1.2 else on+int(.12*SR)
             if kind in('same','turn'):
@@ -155,7 +162,7 @@ def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,
         if haze and r['art']=='sus':                     # what the hair does between the overtones, taken out of the same recording
             f_=440*2**((own+np.interp((pos-on)/hop,np.arange(len(wb)),wb+r['slow'])-69)/12);P_=SR/f_;amt=np.full(len(z),float(haze))
             if stroke:                                   # the hair speaks round every change: 10 dB more for a tenth of a second
-                up_=lambda c,l,rr:np.exp(-np.where(tt<c,((tt-c)/l)**2,((tt-c)/rr)**2))
+                wd=1.75 if lay else 1.;up_=lambda c,l,rr:np.exp(-np.where(tt<c,((tt-c)/(l*wd))**2,((tt-c)/(rr*wd))**2))
                 w_=(.75+.5*rng.random());amt+=(1+haze)*hair*w_*(.8*up_(a+.010,.048,.075) if kind!='turn' else .5*up_(a,.05,.06))
                 if nk is not None: amt+=(1+haze)*hair*(.7+.6*rng.random())*(up_(b,.045,.06) if nk!='turn' else .5*up_(b,.05,.05))
             res=z-.5*(read(x,pos-P_,TAB)+read(x,pos+P_,TAB))
@@ -167,7 +174,8 @@ def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,
         ca,cb=int((s0+.10)*SR)-i0,max(int((min(b,s0+1.6)-.02)*SR)-i0,int(.14*SR));q_=z[min(ca,cb-2000):cb];z_=np.fft.rfft(q_*np.hanning(len(q_)));f_=np.fft.rfftfreq(len(q_),1/SR);z/=(np.sqrt((abs(z_)**2*np.interp(f_,FR,bank.ear)).sum())/len(q_)*2.3+1e-9)**.8*(np.sqrt((q_**2).mean())+1e-6)**.2
         # hands
         g=np.ones(len(z))
-        if kind=='new': g*=smo((tt-a)/({'bass':.050,'cello':.034,'viola':.024}.get(bank.inst,.10 if bank.sec else .016)+.06*(1-v)*(rng.random()*.6+.5)))
+        if kind=='new': g*=smo((tt-a)/({'bass':.050,'cello':.034,'viola':.024}.get(bank.inst,.10 if bank.sec else .016)+.06*(1-v)*(rng.random()*.6+.5))/(1+.9*lay))
+        elif kind=='stroke' and lay: g*=smo((tt-s0)/q['roll'])*10**(-(2.4+2.2*rng.random())*lay/20*(1-smo((tt-a+.02)/q['grow'])))
         elif kind=='stroke': g*=smo((tt-s0)/(.016+.012*rng.random()))
         elif kind=='cross': g*=smo((tt-s0)/((.030+.02*rng.random())*(3 if bank.sec else 1)));
         else: g*=cross(smo((tt-s0)/xf),q['fit'])
@@ -177,20 +185,22 @@ def play(bank,notes,seed=1,vib=(18,5.2),vibgain=1.5,slide=.35,noise=1.,tail=2.5,
             dp=(.10+.055*min(iv,7))*(.4+1.1*rng.random())*life;dp=min(dp,.55);dw=(.016+.014*rng.random())*{'bass':1.7,'cello':1.35}.get(bank.inst,1);g*=1-dp*np.exp(-((tt-a)/dw)**2);j0=max(0,i0-int(4*dw*SR))
             if kind=='same': y[j0:i1]*=1-dp*np.exp(-((t[j0:i1]-a)/dw)**2)
         if kind=='turn': g*=1-.30*np.exp(-((tt-a)/.022)**2)
-        if nk in('new','cross','stroke',None):
+        if nk=='stroke' and lay:                         # the hair leaves this tone while it already moves the next one
+            roll(nx,q);u_=smo((tt-nx['in'])/(nx['roll']*1.15));lp=sosfilt(butter(1,700,fs=SR,output='sos'),z);rg=(.30 if nx['s']!=q['s'] else .10)*np.exp(-np.clip(tt-nx['in'],0,9)/(.16 if nx['s']!=q['s'] else .05));z=z*(1-u_)+lp*u_*rg
+        elif nk in('new','cross','stroke',None):
             gap=(nx['a']-b) if nx else 9;stop=k==bank.open[q['s']];t1=(.05*(2 if bank.sec else 1) if nk=='cross' and not stop else .11 if gap>.12 else .055)*(1.6 if stop else 1)*{'bass':1.7,'cello':1.4,'viola':1.1}.get(bank.inst,.8);t2=t1*.38
-            if nk=='stroke': other=nx['s']!=q['s'];t1=(.10 if other else .045)*(1.5 if stop and other else 1)*{'bass':1.5,'cello':1.35,'viola':1.1}.get(bank.inst,1.);t2=t1*.55
+            if nk=='stroke': other=nx['s']!=q['s'];t1=(.10 if other else .045)*(1.5 if stop and other else 1)*{'bass':1.5,'cello':1.35,'viola':1.1}.get(bank.inst,1.);t2=t1*(.8 if lay else .55)
             lp=sosfilt(butter(1,700,fs=SR,output='sos'),z);c=np.clip(tt-(b-(.012 if nk!='new' and nk!='stroke' else .02)),0,9);z=lp*np.exp(-c/t1)+(z-lp)*np.exp(-c/t2)
         if stroke:                                       # the bow turns or changes the string: for a moment it hardly moves, the old tone only rings
             dpp={'violin':.46,'violin2':.46,'viola':.27,'cello':.34,'bass':.26}.get(bank.inst,.3)
-            hole=lambda c,q_:1-min(.62,dpp*q_)*np.exp(-np.where(tt<c,((tt-c)/.034)**2,((tt-c)/.062)**2))
+            dpp*=.5 if lay else 1.;hole=lambda c,q_:1-min(.62,dpp*q_)*np.exp(-np.where(tt<c,((tt-c)/(.062 if lay else .034))**2,((tt-c)/(.095 if lay else .062))**2))
             if kind=='stroke': g*=hole(a+.006,q.setdefault('hole',(.65+.7*rng.random())*(.45 if rng.random()<.22 else 1)))
             if nk=='stroke': g*=hole(b+.006,nx.setdefault('hole',(.65+.7*rng.random())*(.45 if rng.random()<.22 else 1)))
         z*=g*10**(span*(E[i0:i1]-1)/20)
-        if stroke and bite and kind in('new','stroke'):  # how the hair takes the string, from a real short stroke; only its upper part, the tone itself is already there
+        if stroke and bite and (kind=='new' or kind=='stroke' and not lay):  # how the hair takes the string, from a real short stroke; only its upper part, the tone itself is already there
             c=min(BISS[bank.inst],key=lambda c:abs(c['k']-(k+tune))*1.4+abs(c['v']-min(.95,v+.1))*3+(c['up']!=(i%2==1))*.5+(id(c) in lastb)*4+rng.random()*.8);lastb.append(id(c));del lastb[:-3]
             m=int(.20*SR);rt=2**((k+tune+off-c['k'])/12);bx=read(c['x'],8+np.arange(m)*rt,TAB).astype(float);bx=sosfilt(butter(2,max(500,2.2*440*2**((k-69)/12)),'high',fs=SR,output='sos'),bx);tb=np.arange(m)/SR;bx*=smo(1-(tb-.055)/.10);bx=sosfilt(butter(2,{'viola':4200,'cello':4200,'bass':2600}.get(bank.inst,6500),fs=SR,output='sos'),bx)
-            p0=int((a-min(.030,c['rise']*.6))*SR);ref_=np.sqrt((sosfilt(butter(2,max(500,2.2*440*2**((k-69)/12)),'high',fs=SR,output='sos'),z[int(.12*SR):int(.30*SR)])**2).mean())+1e-6;bx*=ref_/(np.sqrt((bx[:int(.09*SR)]**2).mean())+1e-6)*bite*(.6+.8*rng.random())*(1. if kind=='stroke' else .8)
+            p0=int((a-min(.030,c['rise']*.6))*SR);ref_=np.sqrt((sosfilt(butter(2,max(500,2.2*440*2**((k-69)/12)),'high',fs=SR,output='sos'),z[int(.12*SR):int(.30*SR)])**2).mean())+1e-6;bx*=ref_/(np.sqrt((bx[:int(.09*SR)]**2).mean())+1e-6)*bite*(.6+.8*rng.random())*(1. if kind=='stroke' else .32 if lay else .8)
             if p0>=0: n_=min(m,len(y)-p0);y[p0:p0+n_]+=bx[:n_]
         if kind in('same','turn'): y[i0:i1]+=z
         else: 

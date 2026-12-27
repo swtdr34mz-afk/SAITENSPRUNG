@@ -22,7 +22,7 @@ BANKS={}
 F3=60*2**(np.arange(0,24)/3)
 PROF='/home/claude/neu/farbe.pkl';FARBE=pickle.load(open(PROF,'rb')) if os.path.exists(PROF) else {}
 VIB=dict(cello=(10,5.4),bass=(7,5.),viola=(19,6.6),violin=(14,5.),violin2=(14,5.3))
-STYLE=dict(cello=dict(haze=1.9,sul=1.,slide=0.,stroke=1,hair=.9,bite=.34,push=.2),bass=dict(haze=2.2,slide=0.,stroke=1,hair=.9,bite=.4,push=.12),viola=dict(haze=1.6,sul=1.,slide=0.,stroke=1,hair=1.5,bite=.26),violin=dict(haze=.6,sul=1.,slide=0.,stroke=1,hair=1.55,bite=.36,push=.2),violin2=dict(haze=.6,sul=1.,slide=0.,stroke=1,hair=1.55,bite=.36))
+STYLE=dict(cello=dict(haze=1.9,sul=1.,slide=0.,stroke=1,lay=1,hair=.75,bite=.34,push=.2),bass=dict(haze=2.2,slide=0.,stroke=1,lay=1,hair=.6,bite=.4,push=.12),viola=dict(haze=1.6,sul=1.,slide=0.,stroke=1,lay=1,hair=1.5,bite=.26),violin=dict(haze=.6,sul=1.,slide=0.,stroke=1,lay=1,hair=1.55,bite=.36,push=.2),violin2=dict(haze=.6,sul=1.,slide=0.,stroke=1,lay=1,hair=1.55,bite=.36))
 RING=dict(cello=2.2,bass=1.,viola=1.6,violin=1.,violin2=1.)
 ROOM=dict(v2=(.30,2.3),vc=(.22,1.8),va=(.26,1.5),vn=(.30,1.8),cb=(.24,1.6))
 def coat(inst,y):
