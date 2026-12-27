@@ -15,7 +15,7 @@ const Colour AMBER(0xffffbe5c), INK(0xffffd68c), CREAM(0xffd9cdb4);      /* one 
 constexpr int YK = 826, FRAMES = 96, KNOB = 140, KEY = 150, BOARD = 590, LIP = 70, RING = YK - 70;      /* the front begins at BOARD, its curved edge lies over the stage */
 constexpr int rowK[9] = { BITE, HAIR, PLACE, VIB, SLIDE, PLAYERS, SLOPPY, HALL, VOL };
 int col(int i) { return juce::roundToInt(75 + 1350.0 / 13 * (i + 0.5)); }
-const juce::Rectangle<int> WINDOW(0, 0, 1500, 660), DISPLAY(1135, 676, 298, 32), PREV(1135, 676, 34, 32), NEXT(1399, 676, 34, 32), SAVE(1349, 676, 50, 32), NAME(1169, 676, 180, 32);
+const juce::Rectangle<int> WINDOW(0, 0, 1500, 660), DISPLAY(1107, 676, 298, 32), PREV(1107, 676, 34, 32), NEXT(1371, 676, 34, 32), SAVE(1321, 676, 50, 32), NAME(1141, 676, 180, 32);
 /* a square picture made for the screen's pixels, put exactly on them (while the window is being resized it only stretches) */
 void exact(juce::Graphics &g, const juce::Image &im, const juce::Component &c)
 {
@@ -51,11 +51,16 @@ void Control::paint(juce::Graphics &g)
                 for (int c = 0; c < madeFor * 4; c += 4) { const int al = t[c + juce::PixelARGB::indexA]; for (int k = 0; k < 4; k++) { const int v = (s[c + k] * (256 - m) + t[c + k] * m) >> 8; d[c + k] = (uint8_t)(k == juce::PixelARGB::indexA ? v : juce::jmin(al, v * u >> 8)); } } } }
             wear(madeFor); made = pics::finished(made);
         }
-        if (const auto &ring = panel.look().ring; ring.isValid() && n > 0.002f) {      /* the amber as far as it is turned */
-            const float c = (float)KNOB * 0.5f - 7, a = juce::degreesToRadians(-136.5f), b = juce::degreesToRadians(n * 270.0f - 135.0f + (n > 0.995f ? 1.5f : 0.0f)); juce::Path pie; pie.addPieSegment(c - 53, c - 53, 106, 106, a, b, 0); juce::Graphics::ScopedSaveState keep(g); g.reduceClipRegion(pie); const float u = (float)Panel::W / (float)ring.getWidth(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1); g.drawImageTransformed(ring, juce::AffineTransform::scale(u).translated(-(float)getX(), (float)(RING - getY()))); }
         exact(g, made, *this);
     }
     if (panel.proc.midiLearn.isLearning(pr->getParameterIndex())) { const float c = (float)getWidth() * 0.5f - 7; g.setColour(AMBER); g.drawEllipse(c - 49, c - 49, 98, 98, 2.5f); }
+}
+/* the amber as far as it is turned: drawn by the panel after all knobs, so that no neighbour's shadow falls on it */
+void Control::amber(juce::Graphics &g)
+{
+    const float n = panel.proc.param(param)->getValue();
+    if (const auto &ring = panel.look().ring; ring.isValid() && n > 0.002f && g.clipRegionIntersects(getBounds())) {      /* the amber as far as it is turned */
+            const float cx = (float)getX() + (float)KNOB * 0.5f - 7, cy = (float)getY() + (float)KNOB * 0.5f - 7, a = juce::degreesToRadians(-136.5f), b = juce::degreesToRadians(n * 270.0f - 135.0f + (n > 0.995f ? 1.5f : 0.0f)); juce::Path pie; pie.addPieSegment(cx - 51.5f, cy - 51.5f, 103, 103, a, b, 0.78f); juce::Graphics::ScopedSaveState keep(g); g.reduceClipRegion(pie); const float u = (float)Panel::W / (float)ring.getWidth(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1); g.drawImageTransformed(ring, juce::AffineTransform::scale(u).translated(0, (float)RING)); }
 }
 void Control::mouseEnter(const juce::MouseEvent &) { panel.show(param); }
 void Control::mouseExit(const juce::MouseEvent &) { if (!open) panel.show(-1); }
@@ -89,7 +94,17 @@ void Control::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDet
 Key::Key(Panel &p, int w) : which(w), panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(shownAs(STROKE, (float)w)); }
 bool Key::on() const { return panel.proc.choice(STROKE) == which; }
 bool Key::hitTest(int x, int y) { const float c = (float)getWidth() * 0.5f - 7.0f; return juce::Point<float>((float)x, (float)y).getDistanceFrom({ c, c }) < 45.0f; }
-void Key::fit(int size) { dark = pics::finished(pics::clear("key" + juce::String(which) + "0_png", size, size)); lit = pics::finished(pics::clear("key" + juce::String(which) + "1_png", size, size)); repaint(); }
+/* no two buttons are worn alike: a thumb mark and a few hair-thin scratches, the same ones dark and lit */
+void Key::fit(int size)
+{
+    auto worn = [&](const char *kind) {
+        auto m = pics::clear("key" + juce::String(which) + kind + "_png", size, size); juce::Graphics g(m); const float s = (float)size / KEY, c = (float)size * 0.5f - 7 * s, cap = 34.0f * s; juce::Random r(which * 6151 + 29);
+        juce::Path round; round.addEllipse(c - cap, c - cap, 2 * cap, 2 * cap); g.reduceClipRegion(round);
+        for (int i = 0; i < 2; i++) { const float a = r.nextFloat() * 6.28f, d = cap * (0.2f + 0.45f * r.nextFloat()), x = c + d * std::cos(a), y = c + d * std::sin(a), w = cap * (0.4f + 0.35f * r.nextFloat()); g.setGradientFill(juce::ColourGradient(Colour(0xffa08e76).withAlpha(0.07f + 0.08f * r.nextFloat()), x, y, Colour(0x00a08e76), x + w, y, true)); g.fillEllipse(x - w, y - w, 2 * w, 2 * w); }
+        for (int i = 5 + r.nextInt(5); i > 0; i--) { const float b = r.nextFloat() * 6.28f, e = cap * 0.9f * r.nextFloat(), x = c + e * std::cos(b), y = c + e * std::sin(b), w = r.nextFloat() * 6.28f, l = cap * (0.15f + 0.6f * r.nextFloat()); g.setColour((r.nextInt(3) ? juce::Colours::white : juce::Colours::black).withAlpha(0.06f + 0.12f * r.nextFloat())); g.drawLine(x, y, x + l * std::cos(w), y + l * std::sin(w), 0.55f * s); }
+        return m; };
+    dark = pics::finished(worn("0")); lit = pics::finished(worn("1")); repaint();
+}
 void Key::tick(float dt) { const float to = on() ? 1.0f : 0.0f; glow = glow < 0 ? to : glow + (to - glow) * juce::jmin(1.0f, dt * 16); if (std::abs(glow - to) < 0.01f) glow = to; if (std::abs(glow - shown) > 0.004f || panel.proc.midiLearn.isLearning(panel.proc.param(STROKE)->getParameterIndex())) repaint(); }
 void Key::paint(juce::Graphics &g)
 {
@@ -218,7 +233,7 @@ Panel::Panel(StringsProcessor &p) : proc(p), window(*this)
     for (int i = 0; i < 4; i++) { auto *k = keys.add(new Key(*this, i)); k->setBounds(col(i) + 7 - KEY / 2, YK + 7 - KEY / 2, KEY, KEY); addAndMakeVisible(k); }
     for (int i = 0; i < 9; i++) { auto *k = controls.add(new Control(*this, rowK[i])); k->setBounds(col(i + 4) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(k); }
     { auto *a = lamps.add(new Lamp(*this, MODE)); a->setBounds(411, 667, 132, 50); addAndMakeVisible(a); auto *b = lamps.add(new Lamp(*this, MPE)); b->setBounds(957, 667, 98, 50); addAndMakeVisible(b); }
-    help.withManual(kManual, "SAITENSPRUNG"); help.setBounds(256, 678, 28, 28); addAndMakeVisible(help); kofi.setBounds(290, 678, 28, 28); addAndMakeVisible(kofi);
+    help.withManual(kManual, "SAITENSPRUNG"); help.setBounds(305, 678, 28, 28); addAndMakeVisible(help); kofi.setBounds(339, 678, 28, 28); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17130a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
@@ -242,6 +257,7 @@ void Panel::fit(double s, double near)
     if (zoomed && std::abs(near - closer.px) > 1e-4) { make(closer, near); changed = true; }
     if (changed) { for (auto *k : keys) k->fit(juce::roundToInt(KEY * look().px)); repaint(); }
 }
+void Panel::paintOverChildren(juce::Graphics &g) { for (auto *c : controls) c->amber(g); }
 void Panel::make(Look &l, double s)
 {
     auto at = [s](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; l.px = s; auto &knob = l.knob;

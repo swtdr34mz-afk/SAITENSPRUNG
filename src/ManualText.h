@@ -28,7 +28,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "PLACE", "Where the bow lies: down over the fingerboard, soft and dark, up at the bridge, glassy and sharp." },
     { 'S', "Left hand", "" },
     { 'R', "VIBRATO", "How wide the left hand rocks. The mod wheel adds to it." },
-    { 'R', "SLIDE", "How far a bound note glides on the string. Off in every sound." },
+    { 'R', "SLIDE", "How far a bound note glides on the string. Off in every sound; in a section one or another still slips a little, as people do." },
     { 'S', "Section", "" },
     { 'R', "PLAYERS", "1 is a soloist. Up to 5 are friends at one table, from 6 on the whole section. With all four instruments: 1 is a string quartet, more is the orchestra." },
     { 'R', "SLOPPY", "How human it is: a little late, a little beside the note, never the same way twice." },

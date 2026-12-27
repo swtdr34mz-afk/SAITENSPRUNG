@@ -18,6 +18,7 @@ class Control : public juce::Component      /* a knob */
 public:
     Control(Panel &p, int param);
     void paint(juce::Graphics &) override;
+    void amber(juce::Graphics &);
     bool hitTest(int, int) override;
     void mouseDown(const juce::MouseEvent &) override;
     void mouseDrag(const juce::MouseEvent &) override;
@@ -87,6 +88,7 @@ public:
     static constexpr int W = 1500, H = 960;
     explicit Panel(StringsProcessor &);
     void paint(juce::Graphics &) override;
+    void paintOverChildren(juce::Graphics &) override;
     void mouseDown(const juce::MouseEvent &) override;
     void step(int dir);
     void askName();

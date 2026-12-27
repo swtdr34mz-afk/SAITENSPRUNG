@@ -86,7 +86,7 @@ struct Head {
 /* how hair and strings sound through one instrument: the strings that ring along, the wood, then full and dense */
 struct Chain {
     std::vector<float> b[5]; int w[5] {}, len[5] {}; float fr[5] {}, l[5] {}, gn[5] {}; int n = 0; Wood wood; Pass a1, a2; float e1 = 0, e2 = 0, kb = 0, ka = 0; int quiet = 1 << 20; int in = -1; float edge[Q] {};
-    void prepare(int parts) { wood.prepare(Q, parts); in = -1; quiet = 1 << 20; }
+    void prepare(int parts) { for (auto &q : b) q.reserve(2048);      /* (a string of the lowest open bass: 1470) */ wood.prepare(Q, parts); in = -1; quiet = 1 << 20; }
     void set(int i, const Style &s) { if (i == in) return; in = i; n = nstr(i); for (int j = 0; j < n; ++j) { const float P = SR / mtof(OPEN[i][j]), p = P - .5f; len[j] = (int)p; fr[j] = p - (float)len[j]; b[j].assign((size_t)len[j] + 2, 0.f); w[j] = 0; l[j] = 0; gn[j] = std::pow(10.f, -3 * P / SR / s.ringT); } static const float H[5] = { 33, 50, 105, 165, 165 }; const float hz = i < 5 ? H[i] : 30; a1.high(hz, .54119610f); a2.high(hz, 1.3065630f); clear(); const float c = std::tan(PI * 9 / SR); kb = c / (1 + c); ka = (c - 1) / (c + 1); }
     void clear() { for (auto &q : b) std::fill(q.begin(), q.end(), 0.f); for (auto &q : l) q = 0; a1.clear(); a2.clear(); e1 = e2 = 0; if (wood.past.B) wood.past.clear(); }
     void run(const Fft &f, const Spec &h, const float *x, float *out, float ring, float level, bool dense) {

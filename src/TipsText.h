@@ -14,7 +14,7 @@ static const swtd::TipText kTips[] = {
     { "HAIR", u8"How much you hear of the hundreds of bow hairs that rub over the string." },
     { "PLACE", u8"Where the bow lies: down over the fingerboard, soft and dark, up at the bridge, glassy and sharp." },
     { "VIBRATO", u8"How wide the left hand rocks. The mod wheel adds to it." },
-    { "SLIDE", u8"How far a bound note glides on the string. Off in every sound." },
+    { "SLIDE", u8"How far a bound note glides on the string. Off in every sound; in a section one or another still slips a little, as people do." },
     { "PLAYERS", u8"1 is a soloist. Up to 5 are friends at one table, from 6 on the whole section. With all four instruments: 1 is a string quartet, more is the orchestra." },
     { "SLOPPY", u8"How human it is: a little late, a little beside the note, never the same way twice." },
     { "HALL", u8"The room around the players." },

@@ -42,7 +42,7 @@ int StringsProcessor::need() const
 }
 void StringsProcessor::prepareToPlay(double sr, int)
 {
-    tones->need(need()); made = false; band = std::make_unique<ss::Band>(); same = std::abs(sr - 48000.0) < .5; stepBy = 48000.0 / sr; for (auto &r : ring) r.assign(RING, 0.f); wrote = 0; readAt = 0;
+    tones->need(need()); made = false; band = std::make_unique<ss::Band>(); band->prepare(&tones->tank, &tones->rooms);      /* all its memory now, none while it plays */ same = std::abs(sr - 48000.0) < .5; stepBy = 48000.0 / sr; for (auto &r : ring) r.assign(RING, 0.f); wrote = 0; readAt = 0;
     const double cut = juce::jmin(1.0, sr / 48000.0) * .94; sincs.assign((PHASE + 1) * TAP, 0.f);
     for (int p = 0; p <= PHASE; p++) { double sum = 0; for (int t = 0; t < TAP; t++) { const double x = t - (TAP / 2 - 1) - (double)p / PHASE, y = juce::MathConstants<double>::pi * x * cut, w = .5 + .5 * std::cos(juce::MathConstants<double>::pi * juce::jlimit(-1.0, 1.0, x / (TAP / 2))); const double v = (std::abs(y) < 1e-9 ? 1.0 : std::sin(y) / y) * w; sincs[(size_t)(p * TAP + t)] = (float)v; sum += v; } for (int t = 0; t < TAP; t++) sincs[(size_t)(p * TAP + t)] /= (float)sum; }
     cc2 = cc11 = 1; wheel = press1 = 0; guard.prepare((float)sr, .74f); vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); hall = value(HALL); instNow = choice(INST); playersNow = juce::jmax(1, choice(PLAYERS)); strokeNow = choice(STROKE); asleep = 1 << 20;
@@ -69,7 +69,7 @@ void StringsProcessor::choose()
     if (!made && tones->there()) { band->prepare(&tones->tank, &tones->rooms); made = true; }
     const int in = choice(INST), n = juce::jmax(1, choice(PLAYERS)); strokeNow = choice(STROKE);
     if (in == instNow && n == playersNow) return;
-    tones->need(need()); auto kind = [](int i, int k) { return i < sp::ALL ? (k == 1 ? 0 : k < 6 ? 1 : 2) : k == 1 ? 3 : 4; };
+    tones->ask(need()); auto kind = [](int i, int k) { return i < sp::ALL ? (k == 1 ? 0 : k < 6 ? 1 : 2) : k == 1 ? 3 : 4; };
     if (in != instNow || kind(in, n) != kind(instNow, playersNow)) { if (made && asleep == 0) { for (int i = 0; i < 4; i++) more(1 - .25f * (float)i, .75f - .25f * (float)i); band->silence(); for (auto &c : band->solo) c.clear(); for (auto &c : band->bus) c.clear(); band->hall.clear(); } else if (made) band->silence(); }
     instNow = in; playersNow = n;
 }

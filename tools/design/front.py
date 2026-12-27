@@ -124,13 +124,13 @@ amber=mat('amber',(.30,.10,.01),.25,0,rvar=0,emit=(1,.30,.025),es=1.15,coat=1); 
 def ring(i,m,v=1.):
     """a groove round the knob with a line of amber in it"""
     q=U(PX(i),YK); a0,a1=math.radians(225),math.radians(225-270*v)
-    for r,w,z,mm in((KN*1.215,.052,.022,gap),(KN*1.215,.028,.034+(.008 if m is amber else 0),m)):
+    for r,w,z,mm in((KN*1.13,.052,.022,gap),(KN*1.13,.028,.034+(.008 if m is amber else 0),m)):
         n=120; bm=bmesh.new(); A=[(bm.verts.new((q[0]+(r-w/2)*math.cos(t),q[1]+(r-w/2)*math.sin(t),z)),bm.verts.new((q[0]+(r+w/2)*math.cos(t),q[1]+(r+w/2)*math.sin(t),z))) for t in np.linspace(a0+(.03 if mm is gap else 0),a1-(.03 if mm is gap else 0),n)]
         for a,b in zip(A,A[1:]): bm.faces.new((a[0],b[0],b[1],a[1]))
         me=bpy.data.meshes.new('r'); bm.to_mesh(me); bm.free(); link(me,'ring',mm)
 def panel(lit=False):
     board()
-    q=U(1284,692); slab(rr(*q,3.12,.44,.08),[rr(*q,2.99,.31,.05)],.0,.09,chrome,.02); box(q[0],q[1],.012,3.0,.34,.03,gap,0)
+    q=U(1256,692); slab(rr(*q,3.12,.44,.08),[rr(*q,2.99,.31,.05)],.0,.09,chrome,.02); box(q[0],q[1],.012,3.0,.34,.03,gap,0)
     text('Saitensprung',750,694,.035,.555,'Yellowtail-Regular',gold,ext=.016,bev=.008)
     def line(xa,xb,y): a=U(xa,y); b=U(xb,y); box((a[0]+b[0])/2,a[1],.004,b[0]-a[0],.012,.004,dim,0)
     def head(tx,i,j):

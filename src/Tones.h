@@ -11,6 +11,7 @@ public:
     Tones() : juce::Thread("string tones") {}
     ~Tones() override { signalThreadShouldExit(); notify(); stopThread(6000); }
     void need(int mask) { const int before = wanted.fetch_or(mask); if ((before | mask) != before || !begun.exchange(true)) { const juce::ScopedLock l(lock); if (!isThreadRunning()) startThread(juce::Thread::Priority::normal); notify(); } }
+    void ask(int mask) { wanted.fetch_or(mask); }      /* from the audio thread: no lock, the running thread looks for itself */
     bool there() const { return built.load(std::memory_order_acquire); }
     bool ready(int mask) const { if (!there()) return false; for (int i = 0; i < ss::NI; i++) if ((mask >> i & 1) && !tank.in[i].ready.load(std::memory_order_acquire)) return false; return true; }
     bool wait(int mask, int ms) { need(mask); const auto end = juce::Time::getMillisecondCounter() + (juce::uint32)ms; while (!ready(mask) && juce::Time::getMillisecondCounter() < end) juce::Thread::sleep(5); return ready(mask); }
@@ -21,7 +22,7 @@ private:
         if (!there()) { int n = 0; const char *d = BinaryData::getNamedResource("bank_bin", n); if (d == nullptr || !tank.parse(d, (size_t)n)) return; ss::sinc(); rooms.make(); built.store(true, std::memory_order_release); }
         while (!threadShouldExit()) { int todo = -1; const int w = wanted.load(); for (int i = 0; i < ss::NI; i++) if ((w >> i & 1) && !tank.in[i].ready.load()) { todo = i; break; } if (todo < 0) { wait_(); continue; } if (!unpack(todo)) return; }
     }
-    void wait_() { juce::Thread::wait(500); }
+    void wait_() { juce::Thread::wait(50); }
     bool unpack(int i)
     {
         int size = 0; const char *d = BinaryData::getNamedResource((juce::String(ss::FILE_[i]) + "_ogg").toRawUTF8(), size); if (d == nullptr) return false;

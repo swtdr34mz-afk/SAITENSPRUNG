@@ -8,7 +8,7 @@ namespace ss
 {
 constexpr int LONG = 1024, NEAR = 32;      /* the room: the first 2048 samples in short pieces, the rest in long ones that are worked off in the meantime */
 struct Rooms {      /* two rooms, four places in each, both ears */
-    Spec head[2][4][2], tail[2][4][2]; int parts = 0;
+    Spec head[2][4][2], tail[2][4][2]; int parts = 0; static constexpr int PARTS = 170;      /* never longer than this: the memory is taken before anything plays */
     static std::vector<float> wall(float t60, float size, uint32_t seed) {
         Rng r; r.s = seed * 2654435761u | 1u; for (int i = 0; i < 9; ++i) r.bi(); const int n = (int)((t60 * 1.25f + .2f) * SR); std::vector<float> o((size_t)n, 0.f), e((size_t)n, 0.f); static const float F[5][3] = { { 0, 250, 1.12f }, { 250, 900, 1.f }, { 900, 2600, .80f }, { 2600, 6000, .52f }, { 6000, 16000, .28f } };
         for (auto &f : F) { Pass a, b; if (f[0] > 0) a.high(f[0]); b.low(f[1]); const float fall = std::exp(-6.9078f / (t60 * f[2] * SR)); float g = 1; for (int i = 0; i < n; ++i) { float x = r.bell() * 1.0f; if (f[0] > 0) x = a.run(x); o[(size_t)i] += b.run(x) * g; g *= fall; } }
@@ -18,7 +18,7 @@ struct Rooms {      /* two rooms, four places in each, both ears */
     void make() { for (int k = 0; k < 2; ++k) for (int g = 0; g < 4; ++g) for (int c = 0; c < 2; ++c) { const auto h = wall(k ? 2.6f : 2.05f, k ? 1.5f : 1.05f, (uint32_t)(11 + 7 * g + 97 * k + 31 * c)); head[k][g][c].make(h.data(), NEAR * Q, Q); tail[k][g][c].make(h.data() + NEAR * Q, (int)h.size() - NEAR * Q, LONG); parts = std::max(parts, tail[k][g][c].parts); } } };
 struct Hall {
     const Rooms *w = nullptr; Fft fa { 2 * Q }, fb { 2 * LONG }; Past a[4], b[4]; std::vector<float> in[4], out[2], next[2], re[2], im[2]; int step = 0, kind = 0, idle = 1 << 20;
-    void prepare(const Rooms *r) { w = r; for (int g = 0; g < 4; ++g) { a[g].prepare(Q, NEAR); b[g].prepare(LONG, std::max(1, r->parts)); in[g].assign(LONG, 0.f); } for (int c = 0; c < 2; ++c) { out[c].assign(LONG, 0.f); next[c].assign(2 * LONG, 0.f); re[c].assign(LONG + 1, 0.f); im[c] = re[c]; } step = 0; idle = 1 << 20; }
+    void prepare(const Rooms *r) { w = r; for (int g = 0; g < 4; ++g) { a[g].prepare(Q, NEAR); b[g].prepare(LONG, r->parts > 0 ? std::min(r->parts, Rooms::PARTS) : Rooms::PARTS); in[g].assign(LONG, 0.f); } for (int c = 0; c < 2; ++c) { out[c].assign(LONG, 0.f); next[c].assign(2 * LONG, 0.f); re[c].assign(LONG + 1, 0.f); im[c] = re[c]; } step = 0; idle = 1 << 20; }
     void clear() { for (int g = 0; g < 4; ++g) { a[g].clear(); b[g].clear(); std::fill(in[g].begin(), in[g].end(), 0.f); } for (int c = 0; c < 2; ++c) { std::fill(out[c].begin(), out[c].end(), 0.f); std::fill(next[c].begin(), next[c].end(), 0.f); std::fill(re[c].begin(), re[c].end(), 0.f); std::fill(im[c].begin(), im[c].end(), 0.f); } }
     /* x[4]: what each place plays; adds what comes back from the walls */
     void run(const float x[4][Q], float *L, float *R) {

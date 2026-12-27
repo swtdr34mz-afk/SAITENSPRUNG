@@ -4,6 +4,16 @@
 #include "../src/WindowSize.h"
 #include "../src/TipsText.h"
 #include <iostream>
+#include <cstdlib>
+#include <new>
+/* counts who asks for memory while the sound is made: nobody may */
+static thread_local bool playing = false; static thread_local int asked = 0;
+void *operator new(std::size_t n) { if (playing) asked++; if (void *q = std::malloc(n ? n : 1)) return q; throw std::bad_alloc(); }
+void *operator new[](std::size_t n) { return operator new(n); }
+void operator delete(void *q) noexcept { std::free(q); }
+void operator delete[](void *q) noexcept { std::free(q); }
+void operator delete(void *q, std::size_t) noexcept { std::free(q); }
+void operator delete[](void *q, std::size_t) noexcept { std::free(q); }
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui; int bad = 0; auto ok = [&](bool c, const juce::String &n) { std::cout << (c ? "ok   " : "FAIL ") << n << "\n"; if (!c) bad++; };
@@ -30,6 +40,13 @@ int main(int argc, char **argv)
     { p.setCurrentProgram(0); run(1, one({ on(50, .25f) })); const double a = (run(.6, {}), rms()); run(1, one({ juce::MidiMessage::channelPressureChange(1, 120) })); const double b = (run(.6, {}), rms()); ok(b > a + 3, "pressure swells: " + juce::String(a, 1) + " -> " + juce::String(b, 1) + " dB"); run(1, one({ juce::MidiMessage::channelPressureChange(1, 0), juce::MidiMessage::controllerEvent(1, 11, 0) })); const double c = (run(.6, {}), rms()); ok(c < a - 20, "CC 11 closes it: " + juce::String(c, 1)); run(1, one({ off(50), juce::MidiMessage::controllerEvent(1, 11, 127) })); }
     { juce::Random r(5); for (int prog = 0; prog < 4; prog++) { p.setCurrentProgram(prog); set(sp::MODE, (float)(prog & 1)); juce::MidiBuffer m; const int N = 48000 * 6; for (int i = 0; i < 160; i++) { const int n = r.nextInt(128), t = r.nextInt(N - 12000); m.addEvent(on(n, .1f + .9f * r.nextFloat()), t); m.addEvent(off(n), t + 200 + r.nextInt(11000)); if (i % 9 == 0) m.addEvent(juce::MidiMessage::pitchWheel(1, r.nextInt(16384)), t); }
         juce::AudioBuffer<float> all(2, N); double worst = 0; bool fin = true; for (int at = 0; at < N;) { const int c = juce::jmin(1 + r.nextInt(1023), N - at); juce::MidiBuffer q; q.addEvents(m, at, c, -at); juce::AudioBuffer<float> b(all.getArrayOfWritePointers(), 2, at, c); if (r.nextInt(40) == 0) set(1 + r.nextInt(10), r.nextFloat() * 4); const double a = juce::Time::getMillisecondCounterHiRes(); p.processBlock(b, q); worst += juce::Time::getMillisecondCounterHiRes() - a; at += c; } for (int i = 0; i < N; i++) fin &= std::isfinite(all.getSample(0, i)) && std::abs(all.getSample(0, i)) <= 1.0f; ok(fin, p.getProgramName(prog) + ": wild playing stays whole, load " + juce::String(worst / 60, 1) + " %"); run(12, one({ juce::MidiMessage::allNotesOff(1), juce::MidiMessage::pitchWheel(1, 8192) })); ok(run(.2, {}) < 1e-4f, "and ends"); } }
+    /* no memory from the audio thread: a fresh start, every instrument, stroke and number of players, chords, back to silence */
+    for (double rate : { 48000.0, 44100.0 }) { StringsProcessor q; q.setPlayConfigDetails(0, 2, rate, 256); q.prepareToPlay(rate, 256); juce::AudioBuffer<float> b(2, 256); asked = 0; int first = 0; juce::MidiBuffer none;
+        for (int inst = 0; inst < 5; inst++) for (int st = 0; st < 4; st++) for (int n : { 1, 3, 6, 16 }) {
+            auto put = [&](int w, float v) { q.param(w)->setValueNotifyingHost(q.param(w)->convertTo0to1(v)); }; put(sp::INST, (float)inst); put(sp::STROKE, (float)st); put(sp::PLAYERS, (float)n); put(sp::MODE, (float)(st & 1));
+            juce::MidiBuffer m; for (int k : { 40, 52, 59, 64, 71 }) m.addEvent(on(k, .8f), k); juce::MidiBuffer e; for (int k : { 40, 52, 59, 64, 71 }) e.addEvent(off(k), k);
+            for (int i = 0; i < 40; i++) { playing = true; q.processBlock(b, i == 2 ? m : i == 26 ? e : none); playing = false; } if (inst + st == 0 && n == 1) first = asked; }
+        for (int i = 0; i < 2000; i++) { playing = true; q.processBlock(b, none); playing = false; } ok(asked == 0, "no memory asked for while playing at " + juce::String(rate, 0) + ": " + juce::String(asked) + " times (at the start " + juce::String(first) + ")"); }
     /* a reported fault: in chords the bows jumped to and fro. Every instrument has one bow; it moves steadily, whatever is played, and turns only with a stroke or at its end */
     { juce::Random r(9); const int C[8][4] = { { 48, 55, 60, 64 }, { 45, 52, 57, 60 }, { 53, 57, 60, 65 }, { 55, 59, 62, 67 }, { 57, 60, 64, 69 }, { 62, 65, 69, 74 }, { 36, 43, 52, 55 }, { 64, 67, 71, 76 } };
       for (int inst : { 1, 3, 4 }) for (int n : { 1, 4, 16 }) for (int leg = 0; leg < 2; leg++) { p.setCurrentProgram(0); set(sp::INST, (float)inst); set(sp::PLAYERS, (float)n); set(sp::MODE, (float)leg); run(.3, {}); float was[4], step = 0; int turns[4] {}, dir[4] {}; for (int g = 0; g < 4; g++) was[g] = p.bowOf(g); double secs = 0; int strokes = 0;
