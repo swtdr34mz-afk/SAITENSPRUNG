@@ -2,13 +2,17 @@
 
 ## State (27.12.2026)
 - **Rounds 1 to 4 (everything computed) were rejected outright.** Same as with the brass sister: computed soloists are always heard as artificial. Do not send them again.
-- **Round 5: real, free recordings, moved by a player** (`tools/real/`). One example is out (single notes, bound notes, a melody for cello, violin, viola, bass; quartet; orchestra), verdict open. No plugin shell, no PR yet. Panel design shown, verdict open.
+- **Round 5: real, free recordings, moved by a player** (`tools/real/`): "already better". **The orchestra is approved ("very good"): never change it** (`demo.py orchestra`, its players use `ORCH`).
+- Wanted then: more bow, fatter, and note changes that are BOWED, not a dull slide like a synth; the violin was the weakest. Round 6 answers this (violin, cello, viola, bass, quartet), verdict open. No plugin shell, no PR yet. Panel design shown, verdict open.
 
 ## How it works (`tools/real`, offline Python; recordings expected in /home/claude/ref and /home/claude/work/vsco)
 - `bank.py`: takes string and wood apart. Overtone levels of all recordings give the wood curve (plus small made-up resonances), every tone is stored without its wood. The player bends only the string; the wood follows behind and stands still. A held tone stays exactly the recording, vibrato glitters, slides keep their colour.
 - `spieler.py`: chooses the string, the bow, the recording; slides, fingers, string crossings, bow turns; new recording enters in step with the sounding wave; recorded vibrato made deeper or shallower along its own curve; `haze` = the bow noise out of the same recording (comb between the overtones); open strings ring along; every note equally loud through wood and colour (`ear`); `quick` = how fast it speaks.
-- `sieb.py` sorts out rough takes. `gegen.py fit v2 vn va cb` fits the colour (`farbe.pkl`, measured values) to the references. `demo.py` the example. Order: bank, sieb, gegen fit, demo.
+- `sieb.py` sorts out rough takes. `gegen.py fit v2 vn va cb` fits the colour (`farbe.pkl`, measured values) to the references. `demo.py` the example. Order: bank, sieb, biss, gegen fit, demo.
 - Checks: `gegen.py w from to` picture real above ours (LOOK AT IT), `ordnung.py` tone against noise, `pruef.py` tuning, evenness, response, `klick.py`, `mess.py` what the reference players do.
+
+- Note changes (`stroke=1`): no pitch slide at all. The bow almost stops, the old string rings, the hair scratches for 100 ms, the new note starts with its own real beginning plus the upper part of a real short stroke (`biss.py`). `wechsel.py` measures the moment of the change: in the references the hair rises by 5 (cello) to 11 dB (violin) from 50 ms before to 100 ms after, the tone dips 3 to 5 dB.
+- Fat: `fett()` in `demo.py` (belly, density), takes of stronger strokes made darker (`push`), more hair between the overtones (`haze`).
 
 ## Sources (credits for readme, manual, card)
 - Cello: karoryfer-bigcat.cello (CC0). Bass: dsmolken.double-bass (CC0). Violin and sections: VSCO 2 CE (CC0). Viola and second violin: Sonatina Symphonic Orchestra (CC Sampling Plus 1.0).
@@ -20,7 +24,7 @@ One file at a time, say what is where, single and bound notes, never an original
 
 ## Learned
 - His "belly": 100 to 300 Hz 10 dB more than the dry recording, 1.5 to 2.5 kHz 10 dB less. His "hair": noise between the overtones (cello 29 / 14 / 8 dB below low, mid, high).
-- Vibrato of the references: cello 4-14 cents at 5-6 Hz, viola 9-25 at 6.5-7, violin 11-17 at 5. Violin and viola slide on ONE string over large leaps, a fast bass crosses strings and never slides.
+- Vibrato of the references: cello 4-14 cents at 5-6 Hz, viola 9-25 at 6.5-7, violin 11-17 at 5. Violin and viola do slide on one string over large leaps, but our slides were heard as a synth: leave them out, at most a knob later.
 - Averages hide everything; pictures and note by note numbers do not.
 
 ## Panel (15 x 9.6 units, 1500 x 960; family of FLUEGELSCHLAG, NACHTEULE, HEILANDZACK)
