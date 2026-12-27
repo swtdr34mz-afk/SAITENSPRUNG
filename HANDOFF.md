@@ -1,15 +1,27 @@
-# HANDOFF - SAITENSPRUNG (strings, all computed, no samples)
+# HANDOFF - SAITENSPRUNG (strings)
 
-## State (23.12.2026)
-- Sound engine and a panel design (docs/panel.jpg, docs/panel-idle.jpg; shown, verdict open): no plugin shell, no PR yet. Listening round 4 is out, verdict open. Round 3: quartet "getting there", orchestra "very nice, only the violins are a synth pad", the comparisons cello, viola and bass rejected (thin, late, uncontrolled changes).
-- Round 1 rejected: cello and viola "too synthetic, ROMpler", violin "note changes too sudden, every change is different with real players", orchestra "chopped", double bass "nothing like a deep string". Nothing was said about deep choir, spiccato/pizzicato and tremolo.
-- First the sound, then the panel (quality of NACHTEULE / PUSTEKUCHEN).
+## State (27.12.2026)
+- **Rounds 1 to 4 (everything computed) were rejected outright.** Same as with the brass sister: computed soloists are always heard as artificial. Do not send them again.
+- **Round 5: real, free recordings, moved by a player** (`tools/real/`). One example is out (single notes, bound notes, a melody for cello, violin, viola, bass; quartet; orchestra), verdict open. No plugin shell, no PR yet. Panel design shown, verdict open.
 
-## Code
-- `dsp/string.h` one string and one bow: waves for bending and twisting, friction with stick and slip, at twice the sample rate. The sawtooth of a bowed string, scratching and bow noise come out of it by themselves.
-- `dsp/player.h` two hands: strings, slurs, string crossings, bow direction and bow length (a long note turns the bow round), opening of a stroke, hair noise (`rub`), vibrato, spiccato, tremolo, pizzicato.
-- `dsp/wood.h` + `wood.inc` the body: measured curve, small resonances made up per instrument, minimum phase, stereo. One filter per wood, not per player.
-- `dsp/engine.h` the orchestra: soloists and sections of single players on three woods each. `room.h` from the sisters (stage, SAG, reverb, guard).
+## How it works (`tools/real`, offline Python; recordings expected in /home/claude/ref and /home/claude/work/vsco)
+- `bank.py`: takes string and wood apart. Overtone levels of all recordings give the wood curve (plus small made-up resonances), every tone is stored without its wood. The player bends only the string; the wood follows behind and stands still. A held tone stays exactly the recording, vibrato glitters, slides keep their colour.
+- `spieler.py`: chooses the string, the bow, the recording; slides, fingers, string crossings, bow turns; new recording enters in step with the sounding wave; recorded vibrato made deeper or shallower along its own curve; `haze` = the bow noise out of the same recording (comb between the overtones); open strings ring along; every note equally loud through wood and colour (`ear`); `quick` = how fast it speaks.
+- `sieb.py` sorts out rough takes. `gegen.py fit v2 vn va cb` fits the colour (`farbe.pkl`, measured values) to the references. `demo.py` the example. Order: bank, sieb, gegen fit, demo.
+- Checks: `gegen.py w from to` picture real above ours (LOOK AT IT), `ordnung.py` tone against noise, `pruef.py` tuning, evenness, response, `klick.py`, `mess.py` what the reference players do.
+
+## Sources (credits for readme, manual, card)
+- Cello: karoryfer-bigcat.cello (CC0). Bass: dsmolken.double-bass (CC0). Violin and sections: VSCO 2 CE (CC0). Viola and second violin: Sonatina Symphonic Orchestra (CC Sampling Plus 1.0).
+- Better still: TinySOL (zenodo 3685367, CC BY 4.0) has every half tone in three strengths for violin, viola, cello, bass; zenodo cannot be reached from here, the owner has to load it.
+- The owner's eight reference recordings are for measuring only: never in the repo, the plugin or an example.
+
+## Examples for the owner
+One file at a time, say what is where, single and bound notes, never an original recording.
+
+## Learned
+- His "belly": 100 to 300 Hz 10 dB more than the dry recording, 1.5 to 2.5 kHz 10 dB less. His "hair": noise between the overtones (cello 29 / 14 / 8 dB below low, mid, high).
+- Vibrato of the references: cello 4-14 cents at 5-6 Hz, viola 9-25 at 6.5-7, violin 11-17 at 5. Violin and viola slide on ONE string over large leaps, a fast bass crosses strings and never slides.
+- Averages hide everything; pictures and note by note numbers do not.
 
 ## Panel (15 x 9.6 units, 1500 x 960; family of FLUEGELSCHLAG, NACHTEULE, HEILANDZACK)
 - Window: bass, cello, viola, violin before a velvet curtain at night. What sounds glows out of the f-holes, its bow leaves the hook and moves as in the engine (direction, speed, turn), the strings blur.
@@ -17,40 +29,6 @@
 - picture = film(bloom(night + glow * level)), linear light, `grade.py`; bows with alpha on top. Later one bow, one glow per instrument to repaint, never the whole window.
 - Columns `PX(i) = 82 + 1336/13 * (i + .5)`, y 818. Four strokes (ARCO SPICCATO TREMOLO PIZZICATO), then BITE HAIR PLACE | VIBRATO SLIDE | PLAYERS SLOPPY | HALL VOLUME. PLAYERS 1 = a soloist. SLOPPY = `Hands::life`. Click on an instrument chooses it (to be built). MUTE (`sord`) has no place yet: idea, a click on the bridge puts a mute on it.
 
-## Tools (`sh tools/build.sh` first)
-- `demos.py [1-9]` examples. `check.py` wrong notes and clicks in the solos. `speak.py` does every note on every instrument speak.
-- `single.py` real single notes against ours: colour, noise, rise time. `closeup.py` beginnings and changes as pictures. `truth.py` a real violinist's part against ours.
-- `body.py VSCO/Strings body.pkl`, then `wood.py body.pkl ../dsp/wood.inc`: measure the wood again. Source: github.com/sgossner/VSCO-2-CE (CC0), folder Strings.
-- The real part is AuSep_1_vn_12_Spring_01 (github.com/midi-ddsp/midi-ddsp.github.io). Licence unclear: only for comparing, nothing of it in repo or plugin.
-
-## Learned
-- String and wood together miss the recordings by 2.3 dB rms; the measured violin shows its known resonances (air 280 Hz, wood 530 Hz, bridge hill 2.5-5 kHz).
-- Force must stay under about .7 of the Schelleng limit, otherwise loud notes scratch. V0 of the friction follows the bow speed, so soft and loud speak alike.
-- Beginnings were too perfect: real strokes rustle for 40-80 ms before the tone is in order, and need 50-200 ms to open.
-- The guard at the output must never work while playing: groups need a much lower level than soloists.
-
-- Round 1 matched the colour and still buzzed: the energy came as one tick per wave (`micro.py`, "pulse": cello 6-8 against 2.5 real). The wood now rings and scatters in time (`smear` in `wood.h`). Always look at this number, a spectrum does not show it.
-- Note changes (`changes.py`, two violin parts and one bass part): the pitch is between the notes for 5-18 ms, up to 50 (bass 37-66), holes of 3-15 dB for 20-40 ms, no two alike. `Player::start`: finger drops, hand slides, finger rolls, lands a little beside and corrects.
-- Drift of the hands must be smooth (two soft joints), otherwise it sounds rough: the bass gained 18 dB between the overtones.
-- Chords: a tone that both chords share is held, the players of a released tone walk to the nearest new one (`noteOff` lingers 60-130 ms).
-- Soloists' wood: cello and viola from Sonatina Symphonic Orchestra (CC Sampling Plus 1.0, only curves, name it in readme and manual), bass from D. Smolken's Rubner bass (CC0). `trim.py fix` trims the curves after `wood.py`.
-
-## Round 3: tuned to eight reference recordings (private, never in the repo: violin, two celli - the second, deep one counts -, viola, double bass, quartet, two orchestras)
-- `refs.py [fit] [v2 va vn vc cb]` plays the same notes as the recording and compares colour (third octaves), movement of the level, order (overtones against what lies between). `fit` lays the difference onto the solo wood. `geige.py`: slides, vibrato. `bach.py` finds the notes of the bass recording from the score (BWV 1007). `round4.py` the examples. The recordings are expected in /home/claude/work (KONTRA, GEIGE, CELLO, CELLO2, BRATSCHE, QUARTETT, ORCH1, ORCH2 .wav): ask for them again in a new chat, only `refs.py` / `round4.py` comparisons need them.
-- What was missing: four strings that ring on and shake each other over the bridge (passive junction in `Str::run(body)`), singing slides on one string (4-6 semitones 110-125 ms, an octave 300 ms), an arm that breathes (2-3 dB, faster on the violin), late vibrato at 5 Hz, none on an open string, much more hair noise (`AIR`, `CLEAN`), a tail of two seconds, a bow that is spared on long notes.
-- Orchestra: never move all voices at once. Each voice is its own `line`.
-
-## Round 4: note by note and by eye, not on average
-- An average over a whole take hides everything. `see.py w from to out.png` draws real above ours: this showed thumps at every note change, a bass that spoke 100-200 ms late, slides that start too fast. LOOK AT IT before every round.
-- `order.py` smooth or rough against the recording (now the same within .05 for deep cello, violin, bass), `hold.py` does the string keep its one corner per wave, `partials.py` fits wood and strength of the notes overtone by overtone, `refs.py fit top` the highs, `deep.py` body and trembling per note.
-- `Str::grain`: rosin and uneven hair, passes as fast as the bow moves. `Str::seed`: the string starts with the corner already running, a tone stands after 10 ms (bass 50). Three bundles of hair side by side were tried and lose the wave.
-- Crunch in V3 1 at 12 s: the arm pressed harder while it slowed down. Force now follows the speed.
-- `Player::tap`, `skin`: fingers that land, touch and slide. Sections: more hiss, wider entries, tuning and strength per player.
-- The viola recording has a plucked instrument under it (90-150 Hz), so its lowest third octaves cannot be reached and need not be; +6 dB at 130-165 Hz were given by hand.
-
-## Open
-- The first cello (`vc`) is still smoother than its recording. Spiccato, tremolo, pizzicato: only checked that they sound, not judged since round 1.
-- Soloists all sit in the middle: seats for a quartet are panned in `round4.py` only, the engine needs them.
-- No real phrase of cello and viola to compare with. Muted strings (`sord`) are built, not yet heard.
-- CPU: the big orchestra is slower than real time on two slow cores (longer woods: do them by FFT, one core per section). Has to get lighter before the plugin.
-- Plugin shell from PUSTEKUCHEN (`src/`), panel, manual, card.
+## Next
+- Approved: port `spieler.py` to C++ (model: `dsp/flow.h` of HEILIGS BLECHLE), pack the tones, shell from there, Windows test version. Spiccato, tremolo, pizzicato from the same libraries.
+- `dsp/` and the tools directly in `tools/` belong to the rejected computed engine; the room and the colours can still be used.
