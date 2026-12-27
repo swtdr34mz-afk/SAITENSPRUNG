@@ -1,0 +1,43 @@
+/* The offline manual of SAITENSPRUNG */
+#pragma once
+#include "SwtdHelp.h"
+
+static const swtd::ManLine kManual[] = {
+    { 'P', "Double bass, cello, viola, violin, a quartet and an orchestra in front of a curtain at night.", "" },
+    { 'H', "A sound in 10 seconds", "" },
+    { 'R', "STEP 1 Load it", "Put SAITENSPRUNG on an instrument track. It's under the maker swtdr34mz." },
+    { 'R', "STEP 2 Bind two notes", "Hold a key, press the next one. The bow stays on the strings and is drawn over." },
+    { 'R', "STEP 3 Pick another", "Click an instrument. Click the curtain for all four, turn PLAYERS up and hold a low chord." },
+    { 'H', "The panel, section by section", "" },
+    { 'S', "The stage", "" },
+    { 'R', "THE INSTRUMENTS", "Click one to play it. Click it again, or the curtain, for all four over the keyboard: low keys the bass, high keys the violins." },
+    { 'R', "The light", "What sounds glows out of its f-holes, the played string swings, the bow moves as it is played. Even the curtain feels the low notes." },
+    { 'S', "The rail", "" },
+    { 'R', "LEGATO", "On: hold a key and press the next one, and the bow stays on the strings and is drawn over to it. Keys struck together are still a chord. Off: every key gets players of its own." },
+    { 'R', "MPE", "Pressure and bend for every finger on its own. Set your keyboard's bend range to 48. Off: one pressure for all and a bend of 2." },
+    { 'R', "THE DISPLAY", "The sound's name. Click it for the whole list. While you turn a knob it shows the value." },
+    { 'R', "SAVE", "Type a name, press Enter: the sound is yours and stays through every update." },
+    { 'S', "Stroke", "" },
+    { 'R', "ARCO", "The bow stays on the string." },
+    { 'R', "SPICCATO", "Short strokes, the bow jumps." },
+    { 'R', "TREMOLO", "The bow is drawn to and fro, as fast as the arm allows." },
+    { 'R', "PIZZICATO", "No bow: plucked with the finger." },
+    { 'S', "Bow", "" },
+    { 'R', "BITE", "How hard the bow takes the string when a phrase begins. Down for a breath, up for a grip." },
+    { 'R', "HAIR", "How much you hear of the hundreds of bow hairs that rub over the string." },
+    { 'R', "PLACE", "Where the bow lies: down over the fingerboard, soft and dark, up at the bridge, glassy and sharp." },
+    { 'S', "Left hand", "" },
+    { 'R', "VIBRATO", "How wide the left hand rocks. The mod wheel adds to it." },
+    { 'R', "SLIDE", "How far a bound note glides on the string. Off in every sound; in a section one or another still slips a little, as people do." },
+    { 'S', "Section", "" },
+    { 'R', "PLAYERS", "1 is a soloist. Up to 5 are friends at one table, from 6 on the whole section. With all four instruments: 1 is a string quartet, more is the orchestra." },
+    { 'R', "SLOPPY", "How human it is: a little late, a little beside the note, never the same way twice." },
+    { 'S', "Room", "" },
+    { 'R', "HALL", "The room around the players." },
+    { 'R', "VOLUME", "What goes out." },
+    { 'H', "Good to know", "" },
+    { 'R', "Expression", "CC 11 or a breath controller (CC 2) moves the strength, aftertouch swells the note, CC 64 is the pedal." },
+    { 'R', "Where the tones come from", "Real, free recordings: Karoryfer's bigcat cello and D. Smolken's double bass (CC0), Versilian Studios Chamber Orchestra 2 Community Edition (CC0), Sonatina Symphonic Orchestra by Mattias Westlund (CC Sampling Plus 1.0)." },
+    { 'P', "SAITENSPRUNG by swtdr34mz.", "" },
+    { 0, nullptr, nullptr }
+};
