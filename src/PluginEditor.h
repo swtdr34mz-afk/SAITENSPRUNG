@@ -44,7 +44,7 @@ public:
 private:
     Panel &panel; juce::Image dark, lit; float glow = -1, shown = -1;
 };
-class Lamp : public juce::Component       /* LEGATO and MPE: a small amber jewel in the rail, its name beside it */
+class Lamp : public juce::Component       /* LEGATO, CONCERT and MPE: a small amber jewel in the rail, its name beside it */
 {
 public:
     Lamp(Panel &p, int param);

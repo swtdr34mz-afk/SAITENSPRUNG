@@ -12,6 +12,7 @@ juce::String sp::shownAs(int p, float v)
     if (p == STROKE) { const char *n[] = { "ARCO", "SPICCATO", "TREMOLO", "PIZZICATO" }; return n[juce::jlimit(0, 3, i)]; }
     if (p == MODE) return v > .5f ? "ON" : "OFF";
     if (p == MPE) return v > .5f ? "ON" : "OFF";
+    if (p == SEATS) return v > .5f ? "CONCERT SEATING" : "MODERN SEATING";
     if (p == PLAYERS) return i <= 1 ? juce::String("1") : i >= 16 ? juce::String("ALL") : juce::String(i);
     if (p == VOL) return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB";
     return juce::String(juce::roundToInt(v * 100));
@@ -52,7 +53,7 @@ void StringsProcessor::controls(bool now)
 {
     auto g = [now](float &a, float b) { a = now ? b : a + (b - a) * .06f; }; auto &b = *band; auto &s = b.s;
     g(s.bite, value(BITE)); g(s.hair, value(HAIR)); g(s.place, value(PLACE)); g(s.vib, value(VIB)); g(s.slide, value(SLIDE)); g(s.sloppy, value(SLOPPY)); g(s.wheel, wheel); g(hall, value(HALL)); g(b.expr, juce::jlimit(0.f, 1.f, cc2 * cc11)); g(b.push, press1);
-    b.room = hall; b.legato = value(MODE) > .5f; b.mpe = value(MPE) > .5f; s.stroke = strokeNow; static const float G[4] = { .084f, .066f, .046f, .040f }; b.inst = instNow; b.players = playersNow; g(gain, G[b.kind()]);
+    b.room = hall; b.legato = value(MODE) > .5f; b.mpe = value(MPE) > .5f; b.concert = value(SEATS) > .5f; s.stroke = strokeNow; static const float G[4] = { .084f, .066f, .058f, .040f }; b.inst = instNow; b.players = playersNow; g(gain, G[b.kind()]);
 }
 /* 64 more samples of the players */
 void StringsProcessor::more(float a, float b)
@@ -67,11 +68,11 @@ void StringsProcessor::more(float a, float b)
 void StringsProcessor::choose()
 {
     if (!made && tones->there()) { band->prepare(&tones->tank, &tones->rooms); made = true; }
-    const int in = choice(INST), n = juce::jmax(1, choice(PLAYERS)); strokeNow = choice(STROKE);
+    const int in = choice(INST), n = juce::jmax(1, choice(PLAYERS)); strokeNow = band->s.stroke = choice(STROKE);
     if (in == instNow && n == playersNow) return;
     tones->ask(need()); auto kind = [](int i, int k) { return i < sp::ALL ? (k == 1 ? 0 : k < 6 ? 1 : 2) : k == 1 ? 3 : 4; };
     if (in != instNow || kind(in, n) != kind(instNow, playersNow)) { if (made && asleep == 0) { for (int i = 0; i < 4; i++) more(1 - .25f * (float)i, .75f - .25f * (float)i); band->silence(); for (auto &c : band->solo) c.clear(); for (auto &c : band->bus) c.clear(); band->hall.clear(); } else if (made) band->silence(); }
-    instNow = in; playersNow = n;
+    instNow = band->inst = in; playersNow = band->players = n;      /* at once: the next note may be in this very block */
 }
 void StringsProcessor::handle(const juce::MidiMessage &m)
 {

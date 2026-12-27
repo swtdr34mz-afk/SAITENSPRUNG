@@ -5,6 +5,7 @@
 static const swtd::TipText kTips[] = {
     { "THE INSTRUMENTS", u8"Click an instrument to play it. Click it again, or the curtain, for all four over the keyboard: low keys the bass, high keys the violins." },
     { "LEGATO", u8"On: hold a key and press the next one, and the bow stays on the strings and is drawn over to it. Keys struck together are still a chord. Off: every key gets players of its own." },
+    { "CONCERT", u8"Where the quartet and the orchestra sit. Off, modern: basses in the middle, the higher the wider, violins to both sides. On, concert: from the bass on the left to the violins on the right, as on the stage. The lowest notes stay in the middle either way." },
     { "MPE", u8"Pressure and bend for every finger on its own. Set your keyboard's bend range to 48. Off: one pressure for all and a bend of 2." },
     { "ARCO", u8"The bow stays on the string." },
     { "SPICCATO", u8"Short strokes, the bow jumps." },

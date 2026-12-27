@@ -28,13 +28,14 @@ struct Hall {
         const int P = b[0].parts, S = LONG / Q, f0 = P * step / S, f1 = P * (step + 1) / S; for (int g = 0; g < 4; ++g) for (int c = 0; c < 2; ++c) b[g].fold(w->tail[kind][g][c], f0, f1, re[c].data(), im[c].data());
         if (++step == S) { step = 0; for (int c = 0; c < 2; ++c) { fb.inv(re[c].data(), im[c].data(), next[c].data()); std::memcpy(out[c].data(), next[c].data() + LONG, sizeof(float) * LONG); std::fill(re[c].begin(), re[c].end(), 0.f); std::fill(im[c].begin(), im[c].end(), 0.f); } for (int g = 0; g < 4; ++g) b[g].push(fb, in[g].data()); } } };
 /* a wooden instrument does not shine from one point */
-struct Shine { std::vector<float> d; int at = 0, tap[2][9]; float g[2][9]; void prepare(uint32_t seed) { Rng r; r.s = seed * 2654435761u | 1u; for (int i = 0; i < 5; ++i) r.bi(); d.assign(2048, 0.f); at = 0; for (int c = 0; c < 2; ++c) for (int i = 0; i < 9; ++i) { tap[c][i] = (int)((.0007f + .020f * std::pow(r.one(), 1.6f)) * SR); g[c][i] = r.bell() * .45f; } }
-    void run(const float *x, float *L, float *R, float width, float l, float r) { for (int i = 0; i < Q; ++i) { d[(size_t)at] = x[i]; float a = x[i], b = x[i]; for (int k = 0; k < 9; ++k) { a += width * g[0][k] * d[(size_t)((at - tap[0][k]) & 2047)]; b += width * g[1][k] * d[(size_t)((at - tap[1][k]) & 2047)]; } at = (at + 1) & 2047; L[i] += l * a; R[i] += r * b; } } };
+struct Shine { std::vector<float> d; int at = 0, tap[2][9]; float g[2][9], h1 = 0, h2 = 0; void prepare(uint32_t seed) { Rng r; r.s = seed * 2654435761u | 1u; for (int i = 0; i < 5; ++i) r.bi(); d.assign(2048, 0.f); at = 0; for (int c = 0; c < 2; ++c) for (int i = 0; i < 9; ++i) { tap[c][i] = (int)((.0007f + .020f * std::pow(r.one(), 1.6f)) * SR); g[c][i] = r.bell() * .45f; } }
+    /* only what lies over the lows goes apart, else a low note leans to one ear, every note another way */
+    void run(const float *x, float *L, float *R, float width, float l, float r) { constexpr float C = .055f; for (int i = 0; i < Q; ++i) { h1 += C * (x[i] - h1); const float u = x[i] - h1; h2 += C * (u - h2); d[(size_t)at] = u - h2; float a = x[i], b = x[i]; for (int k = 0; k < 9; ++k) { a += width * g[0][k] * d[(size_t)((at - tap[0][k]) & 2047)]; b += width * g[1][k] * d[(size_t)((at - tap[1][k]) & 2047)]; } at = (at + 1) & 2047; L[i] += l * a; R[i] += r * b; } } };
 
 enum { ALL = 4 };      /* the instrument: BASS, CELLO, VIOLA, VIOLIN or all four */
 struct Band {
     enum { SOLOS = 12, CROWD = 44, NP = SOLOS + CROWD, MAXP = 7, ND = 24 };
-    const Tank *tank = nullptr; Player p[NP]; float gain[NP] {}, gnow[NP] {}; Chain solo[SOLOS], bus[NI]; Hall hall; Shine shine[NI]; Wood four[2]; Fft f { 2 * Q }; Knobs s; Rng dice; int inst = CELLO, players = 1; bool legato = true, mpe = false, tuned = false;
+    const Tank *tank = nullptr; Player p[NP]; float gain[NP] {}, gnow[NP] {}; Chain solo[SOLOS], bus[NI]; Hall hall; Shine shine[NI]; Wood four[NI]; Fft f { 2 * Q }; Knobs s; Rng dice; int inst = CELLO, players = 1; bool legato = true, mpe = false, tuned = false, concert = false; float sit[NI] {}, apart[NI] {}, m1 = 0, m2 = 0;
     float expr = 1, push = 0, bendAll = 0, press[17] {}, bend[17] {}, room = .3f; const float *semis = nullptr; float show[4] {};
     /* for the eye: every instrument has ONE bow, however many players share its picture. It is drawn on calmly and turns when a new stroke begins or its end is reached */
     struct Arm { float at = 0, dir = 1, v = 0, calm = 9, string[4] {}; int turns = 0; } arm[4]; int lastRoom = 0; float fade = 1;
@@ -53,7 +54,7 @@ struct Band {
         const int K = kind(); static const int SEC[4] = { BASS, CELLI, VIOLAS, VIOLINS };
         if (K == 0) add(inst, 1, true);
         else if (K == 1) { if (players < 6) for (int i = 0; i < players; ++i) one(inst == VIOLIN && (i & 1) ? VIOLIN2 : inst, 1.15f / std::sqrt((float)players)); else { const float q = (float)(players - 6) / 10; if (inst == BASS) for (int i = 0; i < 3 + (int)(2.9f * q); ++i) one(BASS, 1.f / std::sqrt(3 + 2.9f * q)); else { add(SEC[inst], .8f + .3f * q, false, .008f * dice.one(), 0, .5f); one(inst, .55f - .20f * q); one(inst == VIOLIN ? VIOLIN2 : inst, .45f - .18f * q); } } }
-        else if (K == 2) { const int in = seat(k); static const float G[5] = { 1.f, 1.05f, .85f, 1.f, .76f }; add(in, G[in], true, .010f * dice.one() * sl, .012f * dice.bell() * sl); }
+        else if (K == 2) { const int in = seat(k); static const float G[5] = { 2.f, 1.05f, .85f, 1.f, .76f }; add(in, G[in], true, .010f * dice.one() * sl, .012f * dice.bell() * sl); }
         else { const float x = (float)k, w = (float)(players - 2) / 14; auto up = [](float a, float b, float q) { return clampf((q - a) / (b - a), 0, 1); }; const float b = 1.05f * (1 - .5f * up(33, 37, x)) * (1 - up(38, 47, x)), c = up(34, 36, x) * (1 - up(57, 63, x)), v = .74f * up(47, 54, x) * (1 - up(66, 71, x)), h = up(57, 61, x) * (.66f + .34f * up(62, 69, x)); const int main = c >= v && c >= h ? CELLO : v >= h ? VIOLA : VIOLIN;
             if (b > .02f) for (int i = 0; i < (b > .7f ? 3 : 2); ++i) one(BASS, b * (b > .7f ? 1.f : 1.2f)); auto sec = [&](int in, float g) { if (g > .03f) add(SEC[in], g * (.75f + .25f * w), false, .008f * dice.one(), 0, .5f); }; sec(CELLO, c); sec(VIOLA, v); sec(VIOLIN, h); if (x >= 36) { const float g = std::max({ c, v, h }) * (1.15f - .3f * w); one(main, .40f * g); one(main == VIOLIN && k < 80 ? VIOLIN2 : main, .30f * g); } }
         return n; }
@@ -93,9 +94,16 @@ struct Band {
             else if (was) { const float g = 1 / p[i].st.level; for (int k = 0; k < Q; ++k) crowd[p[i].in][k] += y[k] * g; } }
         for (int g = 0; g < 4; ++g) { Arm &a = arm[g]; a.calm += DT; if (many[g] == 1 && turned[g] != a.turns && a.calm > .22f) { a.dir = -a.dir; a.calm = 0; } a.turns = turned[g]; const float l = std::min(1.f, show[g] * .45f), to = l < .02f ? 0.f : s.stroke == ARCO ? .28f + .50f * l : s.stroke == SPICCATO ? 1.7f * std::exp(-a.calm / .06f) : 0.f; if (a.at > .96f) a.dir = -1; else if (a.at < -.96f) a.dir = 1; a.v += (a.dir * to - a.v) * std::min(1.f, DT / .055f); a.at += a.v * DT; }
         for (int i = 0; i < NI; ++i) { bus[i].set(i, style(i, true)); if (bus[i].quiet < 750 * 6 || std::any_of(crowd[i], crowd[i] + Q, [](float v) { return std::fabs(v) > 1e-5f; })) { float z[Q]; bus[i].run(f, tank->crowd[i], crowd[i], z, style(i, true).ring, 1, false); const float g = K == 1 ? 1.f : 1.f; for (int k = 0; k < Q; ++k) slot[i][k] += g * z[k]; any[i] = true; } }
-        static const float PQ[NI] = { .60f, .75f, .36f, -.75f, -.38f, 0, 0, 0 }, PO[NI] = { .62f, .72f, .20f, -.75f, -.10f, .52f, .24f, -.46f }; const float width = K == 0 ? .3f : K == 2 ? .5f : .6f; float in[4][Q] {};
-        for (int i = 0; i < NI; ++i) if (any[i]) { const float pan = K < 2 ? (K == 1 ? .5f * PO[i] : 0.f) : K == 2 ? PQ[i] : PO[i], a = std::cos((pan + 1) * PI / 4) * 1.41421356f, b = std::sin((pan + 1) * PI / 4) * 1.41421356f; shine[i].run(slot[i], L, R, width, a, b); for (int k = 0; k < Q; ++k) in[G[i]][k] += slot[i][k] * room * (K == 3 ? .62f : .42f); }
+        /* the quartet's colour, measured on whole quartets: they have no double bass, so ours keeps its own, and the cello half of it (all of it made low notes dull) */
+        if (K == 2) for (int i = 1; i < 5; ++i) if (any[i]) { float z[Q]; four[i].run(f, tank->four, slot[i], z); const float w = i == CELLO ? .5f : 1.f; for (int k = 0; k < Q; ++k) slot[i][k] = w * z[k] + (1 - w) * slot[i][k]; }
+        /* where they sit. modern: the lows in the middle, the higher the wider, and to both sides alike. concert: from the bass on the left to the violin on the right, as on the stage above the knobs.
+         * wide: how far one instrument goes apart by itself */
+        struct Seat { float pan, wide; }; static const Seat MOD[2][NI] = { { { 0, .15f }, { -.14f, .25f }, { .24f, .40f }, { .28f, .55f }, { -.28f, .55f }, {}, {}, {} }, { { 0, .15f }, { -.18f, .30f }, { .30f, .50f }, { .46f, .65f }, { -.46f, .65f }, { 0, .30f }, { 0, .50f }, { 0, .75f } } },
+            CON[2][NI] = { { { -.36f, .3f }, { -.24f, .4f }, { .12f, .5f }, { .32f, .5f }, { .20f, .5f }, {}, {}, {} }, { { -.38f, .4f }, { -.30f, .5f }, { .10f, .6f }, { .44f, .6f }, { .22f, .6f }, { -.26f, .5f }, { .10f, .6f }, { .30f, .6f } } };
+        float in[4][Q] {};
+        for (int i = 0; i < NI; ++i) if (any[i]) { const Seat t = K == 0 ? Seat { 0, .3f } : K == 1 ? Seat { i == VIOLIN ? .22f : i == VIOLIN2 ? -.22f : 0.f, .5f } : (concert ? CON : MOD)[K - 2][i]; sit[i] += (t.pan - sit[i]) * .03f; apart[i] += (t.wide - apart[i]) * .03f; const float a = std::cos((sit[i] + 1) * PI / 4) * 1.41421356f, b = std::sin((sit[i] + 1) * PI / 4) * 1.41421356f; shine[i].run(slot[i], L, R, apart[i], a, b); for (int k = 0; k < Q; ++k) in[G[i]][k] += slot[i][k] * room * (K == 3 ? .62f : .42f); }
         hall.kind = K == 0 || K == 2 ? 0 : 1; hall.run(in, L, R);
-        if (K == 2) { four[0].run(f, tank->four, L, L); four[1].run(f, tank->four, R, R); } }
+        /* the lowest notes in the middle, the room's too: a low tone in only one ear is a pressure, not a place */
+        constexpr float C = 2 * PI * 150 / SR; for (int k = 0; k < Q; ++k) { const float m = .5f * (L[k] + R[k]); float d = .5f * (L[k] - R[k]); m1 += C * (d - m1); d -= m1; m2 += C * (d - m2); d -= m2; L[k] = m + d; R[k] = m - d; } }
 };
 }

@@ -9,17 +9,17 @@
 #include "SwtdTuning.h"
 
 namespace sp {
-enum Param { INST, MODE, STROKE, BITE, HAIR, PLACE, VIB, SLIDE, PLAYERS, SLOPPY, HALL, VOL, MPE, NPARAM };
+enum Param { INST, MODE, STROKE, BITE, HAIR, PLACE, VIB, SLIDE, PLAYERS, SLOPPY, HALL, VOL, MPE, SEATS, NPARAM };
 enum { BASS, CELLO, VIOLA, VIOLIN, ALL, NINSTR };
 juce::String shownAs(int param, float value);
 inline const char *instName(int i) { static const char *n[] = { "DOUBLE BASS", "CELLO", "VIOLA", "VIOLIN", "ALL FOUR" }; return n[juce::jlimit(0, 4, i)]; }
-inline bool ofTheSound(int p) { return p != VOL && p != MPE; }
-inline bool isChoice(int p) { return p == INST || p == MODE || p == STROKE || p == MPE; }
+inline bool ofTheSound(int p) { return p != VOL && p != MPE && p != SEATS; }
+inline bool isChoice(int p) { return p == INST || p == MODE || p == STROKE || p == MPE || p == SEATS; }
 struct Def { const char *id, *name; float lo, hi, def; };
 inline const Def DEF[NPARAM] = {
     { "inst", "INSTRUMENT", 0, NINSTR - 1, CELLO }, { "mode", "LEGATO", 0, 1, 1 }, { "stroke", "STROKE", 0, 3, 0 },
     { "bite", "BITE", 0, 1, .5f }, { "hair", "HAIR", 0, 1, .5f }, { "place", "PLACE", 0, 1, .5f }, { "vib", "VIBRATO", 0, 1, .5f }, { "slide", "SLIDE", 0, 1, 0 },
-    { "players", "PLAYERS", 1, 16, 1 }, { "sloppy", "SLOPPY", 0, 1, .5f }, { "hall", "HALL", 0, 1, .3f }, { "vol", "VOLUME", -30, 12, 0 }, { "mpe", "MPE", 0, 1, 0 } };
+    { "players", "PLAYERS", 1, 16, 1 }, { "sloppy", "SLOPPY", 0, 1, .5f }, { "hall", "HALL", 0, 1, .3f }, { "vol", "VOLUME", -30, 12, 0 }, { "mpe", "MPE", 0, 1, 0 }, { "seats", "CONCERT", 0, 1, 0 } };
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };
 inline const std::vector<Preset> &presets()

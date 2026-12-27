@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (SAITENSPRUNG) */
-/* The player's own sounds: one small file each, in Documents/swtdr34mz/SAITENSPRUNG/Presets (they stay through every update). VOLUME and MPE are not part of a sound. */
+/* The player's own sounds: one small file each, in Documents/swtdr34mz/SAITENSPRUNG/Presets (they stay through every update). VOLUME, MPE and CONCERT are not part of a sound. */
 #pragma once
 #include "PluginProcessor.h"
 #include "SwtdFolder.h"
