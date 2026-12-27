@@ -14,6 +14,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "The light", "What sounds glows out of its f-holes, the played string swings, the bow moves as it is played. Even the curtain feels the low notes." },
     { 'S', "The rail", "" },
     { 'R', "LEGATO", "On: hold a key and press the next one, and the bow stays on the strings and is drawn over to it. Keys struck together are still a chord. Off: every key gets players of its own." },
+    { 'R', "CONCERT", "Where the quartet and the orchestra sit. Off, modern: basses in the middle, the higher the wider, violins to both sides. On, concert: from the bass on the left to the violins on the right, as on the stage. The lowest notes stay in the middle either way." },
     { 'R', "MPE", "Pressure and bend for every finger on its own. Set your keyboard's bend range to 48. Off: one pressure for all and a bend of 2." },
     { 'R', "THE DISPLAY", "The sound's name. Click it for the whole list. While you turn a knob it shows the value." },
     { 'R', "SAVE", "Type a name, press Enter: the sound is yours and stays through every update." },

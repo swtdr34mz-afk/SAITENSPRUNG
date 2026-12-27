@@ -6,6 +6,8 @@
 - Open: nobody has tried it in FL Studio, Cubase or on a Mac by hand yet; spiccato, tremolo and pizzicato got no words of their own from the owner.
 - The audio thread asks for no memory and takes no lock (st_test counts it): everything is taken in `prepareToPlay`; `Tones::ask` is for the audio thread, `need` for the others.
 
+- Seating (wish of 27 Dec 2026): CONCERT off = modern (basses in the middle, the higher the wider, both sides alike), on = concert, left to right as on the stage picture (bass left, violins right; a real hall has it the other way round). `Band::render`, tables MOD and CON; below 150 Hz the whole output is mono. st_test holds the balance of every group over its whole range.
+
 ## How it sounds (keep)
 - Each recording is split once into string and wood (`tools/real/bank.py`). The player moves only the string; one fixed filter per instrument is the wood.
 - Legato: the bow lies on the strings and rolls over (45-70 ms on one string, 85-135 ms across), no new beginning, no bite. Attack like a carpet, never a blow. No pitch slides unless SLIDE is up.

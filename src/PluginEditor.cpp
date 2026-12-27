@@ -133,7 +133,7 @@ void Lamp::paint(juce::Graphics &g)
 void Lamp::mouseDown(const juce::MouseEvent &e)
 {
     auto *p = panel.proc.param(param); if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
-    swtd::gestureTouch(this, p); p->setValueNotifyingHost(p->getValue() > .5f ? 0.0f : 1.0f); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param)));
+    swtd::gestureTouch(this, p); p->setValueNotifyingHost(p->getValue() > .5f ? 0.0f : 1.0f); panel.say((param == SEATS ? juce::String() : juce::String(DEF[param].name) + "   ") + shownAs(param, panel.proc.value(param)));
 }
 
 /* ---- the stage */
@@ -232,8 +232,8 @@ Panel::Panel(StringsProcessor &p) : proc(p), window(*this)
     window.setBounds(WINDOW); addAndMakeVisible(window);
     for (int i = 0; i < 4; i++) { auto *k = keys.add(new Key(*this, i)); k->setBounds(col(i) + 7 - KEY / 2, YK + 7 - KEY / 2, KEY, KEY); addAndMakeVisible(k); }
     for (int i = 0; i < 9; i++) { auto *k = controls.add(new Control(*this, rowK[i])); k->setBounds(col(i + 4) + 7 - KNOB / 2, YK + 7 - KNOB / 2, KNOB, KNOB); addAndMakeVisible(k); }
-    { auto *a = lamps.add(new Lamp(*this, MODE)); a->setBounds(411, 667, 132, 50); addAndMakeVisible(a); auto *b = lamps.add(new Lamp(*this, MPE)); b->setBounds(957, 667, 98, 50); addAndMakeVisible(b); }
-    help.withManual(kManual, "SAITENSPRUNG"); help.setBounds(305, 678, 28, 28); addAndMakeVisible(help); kofi.setBounds(339, 678, 28, 28); addAndMakeVisible(kofi);
+    { auto *a = lamps.add(new Lamp(*this, MODE)); a->setBounds(363, 667, 124, 50); addAndMakeVisible(a); auto *c = lamps.add(new Lamp(*this, SEATS)); c->setBounds(493, 667, 142, 50); addAndMakeVisible(c); auto *b = lamps.add(new Lamp(*this, MPE)); b->setBounds(929, 667, 98, 50); addAndMakeVisible(b); }
+    help.withManual(kManual, "SAITENSPRUNG"); help.setBounds(281, 678, 28, 28); addAndMakeVisible(help); kofi.setBounds(315, 678, 28, 28); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17130a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
