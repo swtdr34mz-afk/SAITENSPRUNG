@@ -97,7 +97,7 @@ struct Chain {
 
 struct Player {
     static constexpr int H = 5;
-    bool on = false, gate = false, crowd = false; int in = CELLO, key = 60; float tune = 0, life = 1, late = 0, vel = .7f; Style st; Head h[H]; int cur = 0, str = 0; float since = 9, lastDur = 9; Rng r; Wander w1, w2, w3, w4, w5, w6; const Take *used[4] {}; bool bowUp = false; float E = .7f, Eto = .7f, swell = .1f, peak = .5f, tn = 0, vph = 0, level = 0; Head bt; Pass bh, bl; float bg = 0;
+    bool on = false, gate = false, crowd = false; int in = CELLO, key = 60; const float *semis = nullptr; /* the scale of the session */ float own = 0, tune = 0, life = 1, late = 0, vel = .7f; Style st; Head h[H]; int cur = 0, str = 0; float since = 9, lastDur = 9; Rng r; Wander w1, w2, w3, w4, w5, w6; const Take *used[4] {}; bool bowUp = false; float E = .7f, Eto = .7f, swell = .1f, peak = .5f, tn = 0, vph = 0, level = 0; Head bt; Pass bh, bl; float bg = 0;
     int waitN = 0; struct Next { bool on = false, bind = false; int key = 60; float v = .7f; int art = ARCO; } todo; float bowAt = 0, bowDir = 1; int artNow = ARCO;
     void seed(uint32_t s) { r.s = s * 2654435761u | 1u; for (int i = 0; i < 7; ++i) r.bi(); w1.seed(r); w2.seed(r); w3.seed(r); w4.seed(r); w5.seed(r); w6.seed(r); vph = r.one(); }
     void silence() { on = gate = false; todo.on = false; for (auto &q : h) q = Head(); bt = Head(); level = 0; }
@@ -112,7 +112,7 @@ struct Player {
     void arch(float v, bool bound) { vel = v; swell = 2.2f / 17 * (.6f + .8f * r.one()) * (crowd ? 1.18f : 1); peak = .35f + .40f * r.one(); tn = 0; if (!bound) { E = Eto = v - .02f - .55f * swell; } }
     int recorded(const Tones &t, int art) const { const int want = art == SPICCATO ? STAC : art == PIZZICATO ? PIZZ : art == TREMOLO ? TREM : SUS; for (auto &q : t.t) if (q.art == want) return want; return SUS; }
     void strike(const Tank &tk, int k, float v, const Knobs &s) {
-        const Tones &t = tk.in[in]; const int16_t *x = t.ready.load(std::memory_order_acquire); if (!x) return; const bool cold = !on || since > 2; for (auto &q : h) if (q.on && q.leave == Head::STAYS) let(q); str = string(k, cold); key = k; on = gate = true; bowUp = !bowUp; bowDir = -bowDir; artNow = s.stroke; const int rec = recorded(t, s.stroke);
+        const Tones &t = tk.in[in]; const int16_t *x = t.ready.load(std::memory_order_acquire); if (!x) return; const bool cold = !on || since > 2; for (auto &q : h) if (q.on && q.leave == Head::STAYS) let(q); str = string(k, cold); key = k; tune = own + (semis ? semis[k & 127] : 0.f); on = gate = true; bowUp = !bowUp; bowDir = -bowDir; artNow = s.stroke; const int rec = recorded(t, s.stroke);
         arch(v, false); const Take *b = pick(t, (float)k + tune, v, rec); if (!b) return; Head &q = fresh(t, x, b); note(q, s, v); q.how = Head::NEW; q.sg = ss::even(in, s.stroke); lastDur = since; since = 0;
         const float quick = st.quick * (1.5f - .7f * v) * (.8f + .5f * r.one()); double at = b->on - .004 * SR + std::max(0.f, (b->half - quick) * SR); if (rec != SUS) at = b->on - .004 * SR; q.pos = at / q.div; q.attack = rec == SUS ? (st.soft + .06f * (1 - v) * (.5f + .6f * r.one())) / (st.lay ? 1.9f : 1.f) * (1.6f - 1.2f * s.bite) : rec == TREM ? .03f : .003f;
         if (rec == SUS && st.bite > 0 && s.stroke == ARCO) bite(t, x, q, v, s); }
@@ -124,7 +124,7 @@ struct Player {
     /* the next note of a bound phrase */
     void bind(const Tank &tk, int k, float v, const Knobs &s) {
         const Tones &t = tk.in[in]; const int16_t *x = t.ready.load(std::memory_order_acquire); if (!x) return; Head &o = h[cur]; if (!on || !o.on || o.k->art != SUS || s.stroke != ARCO) { strike(tk, k, v, s); return; }
-        const int os = str, ok = key; str = string(k, false); const bool other = str != os; const float dur = since, iv = std::fabs((float)(k - ok)); key = k; gate = true; arch(v, true); lastDur = since; since = 0; bowUp = !bowUp; if (r.one() < .4f) bowDir = -bowDir;
+        const int os = str, ok = key; str = string(k, false); const bool other = str != os; const float dur = since, iv = std::fabs((float)(k - ok)); key = k; tune = own + (semis ? semis[k & 127] : 0.f); gate = true; arch(v, true); lastDur = since; since = 0; bowUp = !bowUp; if (r.one() < .4f) bowDir = -bowDir;
         const Take *b = pick(t, (float)k + tune, v, SUS); if (!b) return; const float len = (float)(b->body - b->on) / SR; Head &q = fresh(t, x, b); Head &p = o; note(q, s, v); q.other = other;
         const float at = len > 1.2f ? (float)b->on + (std::max(.20f, b->half) + .22f * r.one()) * SR : (float)b->on + .12f * SR; q.pos = at / q.div;
         float slide = 0; if (s.slide > .02f) slide = (.035f + .012f * iv) * (.7f + .7f * r.one()) * (.5f + 2.2f * s.slide); else if (!st.lay && r.one() < st.glide && iv >= 2 && !other) slide = (.035f + .012f * iv) * (.7f + .7f * r.one()); slide *= clampf(dur / .38f, .3f, 1);
@@ -140,7 +140,7 @@ struct Player {
     void release() { gate = false; todo.on = false; }
     void render(const Tank &tk, float *out, const Knobs &s, float expr, float push, float bend) {
         if (todo.on && --waitN <= 0) { todo.on = false; if (todo.bind) bind(tk, todo.key, todo.v, s); else strike(tk, todo.key, todo.v, s); }
-        if (!on) return; const float dt = DT; since += dt; tn += dt; Head &c = h[cur]; if (c.on && gate && c.leave == Head::STAYS && (c.k->art == SUS || c.k->art == TREM) && c.left() < (in >= CELLI || c.k->art == TREM ? .30f : .11f)) turn(tk, s); if (!gate && h[cur].on) { if (h[cur].k->art == PIZZ) { if (h[cur].leave == Head::STAYS) { h[cur].t1 = .22f; h[cur].t2 = .10f; } let(h[cur]); } else if (h[cur].k->art != STAC) let(h[cur]); }
+        if (!on) return; tune = own + (semis ? semis[key & 127] : 0.f); const float dt = DT; since += dt; tn += dt; Head &c = h[cur]; if (c.on && gate && c.leave == Head::STAYS && (c.k->art == SUS || c.k->art == TREM) && c.left() < (in >= CELLI || c.k->art == TREM ? .30f : .11f)) turn(tk, s); if (!gate && h[cur].on) { if (h[cur].k->art == PIZZ) { if (h[cur].leave == Head::STAYS) { h[cur].t1 = .22f; h[cur].t2 = .10f; } let(h[cur]); } else if (h[cur].k->art != STAC) let(h[cur]); }
         /* strength: every note is an arch, a phrase breathes */
         const float lifeN = life * 2 * s.sloppy, v = clampf(vel * (.15f + .85f * expr) + push * (1.02f - vel * expr), 0, 1.05f), a = tn / peak; float arc = a < 1 ? -.55f + 1.10f * smo(a) : .55f - .65f * smo((tn - peak) / 1.2f); if (h[cur].how == Head::LAID && a < 1) arc = -.15f + .70f * smo(a);
         const float want = v + swell * arc + .028f * lifeN * w3.next(r, .33f) + .011f * lifeN * w4.next(r, .09f); Eto = want; E += (Eto - E) * (1 - std::exp(-dt / .045f)); 
@@ -149,7 +149,7 @@ struct Player {
         for (auto &q : h) if (q.on) {
             q.t += dt; const bool art = q.k->art == SUS; const float at = q.place(), ta = q.t - q.tA; if (q.leave != Head::STAYS) q.tl += dt;
             float dep = q.how == Head::TURN ? .9f : smo((ta - q.vd) / q.vw) * q.vamp; if (q.leave == Head::ROLLED || q.leave == Head::LET) dep *= 1 - .8f * smo(q.tl / .06f);
-            const float wob = q.table(0, at) * (1 / 150.f), slow = q.table(1, at) * (1 / 150.f); float ks = q.key + tune + bend + q.off * std::exp(-std::max(0.f, ta) / .09f) + .035f * lifeN * d1 + .012f * lifeN * d2; if (q.gw > 0) { q.gt += dt; ks += q.gfrom + (q.gto - q.gfrom) * smo(std::pow(clampf(q.gt / q.gw, 0, 1), 1.2f)); }
+            const float wob = q.table(0, at) * (1 / 150.f), slow = q.table(1, at) * (1 / 150.f); float ks = q.key + own + (semis ? semis[(int)q.key & 127] : 0.f) + bend + q.off * std::exp(-std::max(0.f, ta) / .09f) + .035f * lifeN * d1 + .012f * lifeN * d2; if (q.gw > 0) { q.gt += dt; ks += q.gfrom + (q.gto - q.gfrom) * smo(std::pow(clampf(q.gt / q.gw, 0, 1), 1.2f)); }
             if (art) { ks -= .7f * slow; if (st.own) ks += (std::min(1.35f, dep) * 1.5f * depth - 1) * wob; else if (!q.open) ks += st.vib * .01f * dep * depth * vb + std::min(0.f, depth - 1) * wob; }
             const float rt = std::exp2((ks - q.k->k) / 12) / q.div, r0 = q.first ? rt : q.rate, dr = (rt - r0) / Q; q.rate = rt;
             /* the hair: how much of what lies between the overtones, more of it round every change */

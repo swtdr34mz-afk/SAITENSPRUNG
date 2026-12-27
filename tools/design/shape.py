@@ -41,11 +41,14 @@ class Body:
         # purfling: black, white, black
         for a,w,cc in((4.35,.42,(.006,.005,.005)),(4.95,.62,(.42,.27,.11)),(5.55,.42,(.006,.005,.005))): q=np.clip(1.25-abs(d-a)/w*1.0,0,1)*np.clip((d>1),0,1);C=C*(1-q[...,None]*.93)+np.array(cc)*(q*.93)[...,None]
         dust=np.exp(-((x/30)**4+((yy-186)/15)**2))*np.clip(.55+.4*n(16,10)+.25*n(4,4),0,1.3);C=C+(np.array([.60,.52,.42])-C)*np.clip(dust*.20*wear,0,.4)[...,None]
+        # old varnish: a net of fine cracks, denser where it is thick
+        from scipy.spatial import cKDTree
+        h_,w_=H//2,W//2;area_=b.w*b.h;P=np.stack([g.uniform(b.x0,b.x0+b.w,int(area_/9)),g.uniform(b.y0,b.y0+b.h,int(area_/9))],1);yy_,xx_=np.mgrid[0:h_,0:w_];Qp=np.stack([(xx_.ravel()+.5)*2/px+b.x0,(yy_.ravel()+.5)*2/px+b.y0],1);D_,_=cKDTree(P*[1,.72]).query(Qp*[1,.72],k=2);net=np.exp(-((D_[:,1]-D_[:,0])/.11)**2).reshape(h_,w_).astype('f4');net=cv2.resize(net,(W,H),interpolation=cv2.INTER_LINEAR)*np.clip(.35+.55*n(90,120)+.5*edge-.6*bare,0,1);b.net=net;C=C*(1-.40*net)[...,None]
         fd=distance_transform_edt(b.f<127)/px;C*=(1-.62*np.exp(-fd/1.6))[...,None]
         # little life: scratches and dents
         s=np.zeros((H,W),np.float32)
         for _ in range(int(95*wear)): p=np.array([g.uniform(0,W),g.uniform(0,H)]);a=g.normal(1.2,.7);l=g.uniform(4,26)*px;z=p+np.array([np.cos(a),np.sin(a)])*l;cv2.line(s,tuple(p.astype(int).tolist()),tuple(z.astype(int).tolist()),float(g.uniform(.25,1)),1,cv2.LINE_AA)
-        C=C*(1-.35*s)[...,None]+np.array([.5,.28,.12])*(.22*s)[...,None];b.c=np.clip(C,0,1);b.rough=np.clip(.30+.08*n(60,60)*.5+.22*np.clip(dust,0,1)+.12*np.clip(bare,0,1)+.15*s,.08,.7);b.bump=np.clip(.5-.18*late-.5*s*.3+.05*n(5,30),0,1)
+        C=C*(1-.35*s)[...,None]+np.array([.5,.28,.12])*(.22*s)[...,None];b.c=np.clip(C,0,1);b.rough=np.clip(.30+.08*n(60,60)*.5+.22*np.clip(dust,0,1)+.12*np.clip(bare,0,1)+.15*s,.08,.7);b.bump=np.clip(.5-.18*late-.5*s*.3+.05*n(5,30)-.22*b.net,0,1)
     def files(b,stem):
         al=(b.m.astype('f4')/255*(1-b.f.astype('f4')/255));cv2.imwrite(stem+'_c.png',(np.clip(b.c[::-1,:,::-1],0,1)**(1/2.2)*255).astype('u1'));cv2.imwrite(stem+'_a.png',(al[::-1]*255).astype('u1'));cv2.imwrite(stem+'_r.png',(b.rough[::-1]*255).astype('u1'));cv2.imwrite(stem+'_b.png',(b.bump[::-1]*255).astype('u1'))
 if __name__=='__main__':
