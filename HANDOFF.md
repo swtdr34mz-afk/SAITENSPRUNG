@@ -1,7 +1,8 @@
 # SAITENSPRUNG - handoff
 
 ## State (27 Dec 2026)
-- 1.0 is out (27 Dec 2026): Windows, Mac, Linux; card, manual and Discord post too. New points go under `## Unreleased` in CHANGES.md and into a pull request.
+- 1.1 is out (27 Dec 2026): CONCERT switch, balanced seating, clear bass in the quartet; Windows, Mac, Linux, card, manual and Discord post. The owner chose modern (CONCERT off) as the start value. New points go under `## Unreleased` in CHANGES.md and into a pull request.
+- A manual pull request in the homepage repo must not contain `img/saitensprung.jpg`: the homepage renews the card's picture by itself and the two collide.
 - Sound and panel are approved step by step. Four rounds of a computed engine were rejected and are only in the history.
 - Open: nobody has tried it in FL Studio, Cubase or on a Mac by hand yet; spiccato, tremolo and pizzicato got no words of their own from the owner.
 - The audio thread asks for no memory and takes no lock (st_test counts it): everything is taken in `prepareToPlay`; `Tones::ask` is for the audio thread, `need` for the others.
