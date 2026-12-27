@@ -1,8 +1,7 @@
 # SAITENSPRUNG - handoff
 
 ## State (27 Dec 2026)
-- The owner said "release" after the second test version. PR #2 is ready and carries `hold`: it waits for the repo to be public (private builds for Windows and Mac cost minutes, and downloads would not work). Then: take `test` and `hold` off, release 1.0 follows the merge.
-- Card, manual and picture wait as a draft pull request in the homepage repo (label `after-release`); the Discord post goes out by itself.
+- 1.0 is out (27 Dec 2026): Windows, Mac, Linux; card, manual and Discord post too. New points go under `## Unreleased` in CHANGES.md and into a pull request.
 - Sound and panel are approved step by step. Four rounds of a computed engine were rejected and are only in the history.
 - Open: nobody has tried it in FL Studio, Cubase or on a Mac by hand yet; spiccato, tremolo and pizzicato got no words of their own from the owner.
 - The audio thread asks for no memory and takes no lock (st_test counts it): everything is taken in `prepareToPlay`; `Tones::ask` is for the audio thread, `need` for the others.
