@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (SAITENSPRUNG) */
-/* The night: double bass, cello, viola and violin in front of a curtain. What sounds glows out of its f-holes, its bow leaves the hook and is
- * drawn over the strings. Below it the front. All parts are rendered 3D models (tools/design), this code only turns, moves and lights them. */
+/* The night: double bass, cello, viola and violin close up, one lamp on the left, heavy velvet behind them. What sounds glows out
+ * of its f-holes, its bow leaves the hook, its string swings. The front is the belly of an old cello. All parts are rendered 3D models (tools/design), this code only turns, moves and lights them. */
 #pragma once
 #include "PluginProcessor.h"
 #include "Pictures.h"
+#include "Velvet.h"
 #include "SwtdKofi.h"
 #include "SwtdHelp.h"
 #include "SwtdWelcome.h"
@@ -53,7 +54,7 @@ public:
 private:
     Panel &panel; float glow = -1, shown = -1;
 };
-class Stage : public juce::Component      /* the window: bass, cello, viola, violin; what sounds glows, its bow moves */
+class Stage : public juce::Component      /* bass, cello, viola, violin close up before a curtain; what sounds glows, its string swings, its bow moves, rosin rises, the velvet sways */
 {
 public:
     explicit Stage(Panel &);
@@ -65,10 +66,14 @@ public:
     void fit(int w, int h);
     static int who(juce::Point<int>);        /* the instrument there; the curtain: all four */
     float light(int i) const { return s[i].l; }
+    const velvet::Cloth &curtain() const { return cloth; }
+    static constexpr int W = 1500, H = 660, VW = 1000, VH = 440;
 private:
-    struct State { float l = 0, b = 0, p = 0, swing = 0; bool same(const State &o) const { return std::abs(l - o.l) < .008f && std::abs(b - o.b) < .004f && std::abs(p - o.p) < .0012f && std::abs(swing - o.swing) < .02f && (l > 0) == (o.l > 0) && (b > 0) == (o.b > 0) && (b >= 1) == (o.b >= 1); } };
-    juce::Rectangle<float> bowAt(int i, const State &) const, restAt(int i, const State &) const; static juce::Rectangle<int> box(const int *b) { return { b[0], b[1], b[2] - b[0], b[3] - b[1] }; }
-    Panel &panel; juce::Image night, glow[4], swing[4], bow[4], rest[4]; State s[4], drawn[4]; float wait[4] {}; int hover = -1; bool first = true;
+    struct State { float l = 0, b = 0, p = 0, swing[4] {}; };
+    struct Grain { float x = 0, y = 0, u = 0, v = 0, age = 9, life = 1, r = 1, a = 1; };      /* a speck of rosin */
+    juce::Rectangle<float> bowAt(int i, const State &) const, restAt(int i, const State &) const; juce::Rectangle<int> dustAt(int i) const; static juce::Rectangle<int> box(const int *b) { return { b[0], b[1], b[2] - b[0], b[3] - b[1] }; }
+    void weave(); Panel &panel; juce::Image velvetNow, front, ahead[2], ember[4], glow[4], strings[4][4], bow[4], rest[4], lip; State s[4], drawn[4]; float wait[4] {}, due = 0, loudNow[4] {}, cloud[4] {}, cloudShown[4] {}; static constexpr int GRAINS = 110; Grain dust[4][GRAINS]; float more[4] {}; juce::Random dice { 5 }; int hover = -1; bool first = true;
+    velvet::Cloth cloth; velvet::Sight sight; std::vector<uint8_t> hidden;
 };
 class Help : public swtd::HelpButton
 {
@@ -96,7 +101,7 @@ public:
     juce::OwnedArray<Control> controls; juce::OwnedArray<Key> keys; juce::OwnedArray<Lamp> lamps;
     Stage window;
     swtd::KofiButton kofi; Help help { "saitensprung" };
-    struct Look { juce::Image back; std::vector<juce::Image> knob; int knobSize = 0; double px = 0; };      /* the front, made for one size */
+    struct Look { juce::Image back, ring; std::vector<juce::Image> knob; int knobSize = 0; double px = 0; };      /* the front, made for one size */
     const Look &look() const { return zoomed && closer.px > 0 ? closer : plain; }
     juce::Image tag; void repaintDisplay(int p); juce::Typeface::Ptr face;
 private:

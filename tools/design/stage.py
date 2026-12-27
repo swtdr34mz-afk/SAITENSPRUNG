@@ -25,7 +25,7 @@ def curtain():
         for i in range(nx-1): bm.faces.new((a[i],a[i+1],b[i+1],b[i]))
     me=bpy.data.meshes.new('cur'); bm.to_mesh(me); bm.free()
     if what=='normal':
-        m=bpy.data.materials.new('n'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); ge=nt.nodes.new('ShaderNodeNewGeometry'); ma=nt.nodes.new('ShaderNodeVectorMath'); ma.operation='MULTIPLY_ADD'; ma.inputs[1].default_value=(.5,.5,.5); ma.inputs[2].default_value=(.5,.5,.5); em=nt.nodes.new('ShaderNodeEmission'); ou=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(ge.outputs['Normal'],ma.inputs[0]); nt.links.new(ma.outputs[0],em.inputs[0]); nt.links.new(em.outputs[0],ou.inputs[0]); link(me,'curtain',m,smooth=True); return
+        m=bpy.data.materials.new('n'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); ge=nt.nodes.new('ShaderNodeNewGeometry'); ma=nt.nodes.new('ShaderNodeVectorMath'); ma.operation='MULTIPLY_ADD'; ma.inputs[1].default_value=(.5,.5,.5); ma.inputs[2].default_value=(.5,.5,.5); em=nt.nodes.new('ShaderNodeEmission'); ou=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(ge.outputs['Normal'],ma.inputs[0]); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(ma.outputs[0],sp.inputs[0]); sz=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(ge.outputs['Position'],sz.inputs[0]); mr=nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-6.1; mr.inputs[2].default_value=-4.3; nt.links.new(sz.outputs[2],mr.inputs['Value']); cc=nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(sp.outputs[0],cc.inputs[0]); nt.links.new(sp.outputs[1],cc.inputs[1]); nt.links.new(mr.outputs[0],cc.inputs[2]); nt.links.new(cc.outputs[0],em.inputs[0]); nt.links.new(em.outputs[0],ou.inputs[0]); link(me,'curtain',m,smooth=True); return
     m=mat('curtain',(.0016,.0135,.0185),.95,0,.35,170,rvar=.02,sheen=1.); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Sheen Tint'].default_value=(.09,.46,.60,1); b.inputs['Sheen Roughness'].default_value=.30; link(me,'curtain',m,smooth=True)
 def img(nt,p,data=False):
     n=nt.nodes.new('ShaderNodeTexImage'); n.image=bpy.data.images.load(p); n.extension='CLIP'; n.interpolation='Cubic'
@@ -134,18 +134,28 @@ def lights():
     if 'curtain' in bpy.data.objects:
         c=bpy.data.collections.new('v'); c.objects.link(bpy.data.objects['curtain'])
         for l in V: l.light_linking.receiver_collection=c
+    else:
+        for l in V: bpy.data.objects.remove(l)      # (they must never fall on the instruments)
 lights()
 c=bpy.data.cameras.new('c'); c.lens=85; c.sensor_width=36; o=bpy.data.objects.new('c',c); C.sc.collection.objects.link(o); C.sc.camera=o; dist=15.0/36*85; CY=-7.0; o.location=(0,CY,dist-.6); c.shift_y=-CY/15.0; r=C.sc.render; r.resolution_x=3000; r.resolution_y=1320; r.resolution_percentage=pct
 if what=='map':      # where things are in the picture (window units)
     import json; from bpy_extras.object_utils import world_to_camera_view as wv; bpy.context.view_layer.update(); o_={}
     for i,e in enumerate(E):
         f=lambda x,y,z: (lambda v:[round(v.x*1500,1),round((1-v.y)*660,1)])(wv(C.sc,C.sc.camera,e.matrix_world@Vector((x,y,z)))); o_[INS[i][0]]=dict(bridge=f(0,BRY,48),board=f(0,238 if i else 250,42),tail=f(0,112,34),bow=f(0,206,55),w=f(18,BRY,46)[0]-f(-18,BRY,46)[0],holes=[f(-39,160,16),f(39,160,16)],unit=(f(100,206,55)[0]-f(0,206,55)[0])/100)
+    for i,e in enumerate(E):      # each string: over the bridge, at the end of the fingerboard, and where the bow lies
+        n=INS[i][0]; o_[n]['strings']=[]
+        for c_ in [c for c in e.children if c.name.startswith('str.') or c.name=='str']:
+            P=[c_.matrix_world@Vector(q.co[:3]) for q in c_.data.splines[0].points]; o_[n]['strings'].append([[round(v.x*1500,1),round((1-v.y)*660,1)] for v in (wv(C.sc,C.sc.camera,q) for q in P[1:])])
     json.dump(o_,open(out+'/scene.json','w')); print(o_); sys.exit()
 r.image_settings.file_format='OPEN_EXR'; r.image_settings.color_depth='16'; C.sc.view_settings.view_transform='Raw'; C.sc.view_settings.look='None'
 if what in('curtain','normal'):
     for e in E:
         for o in e.children_recursive: o.visible_camera=False; o.hide_render=what=='normal'
-if BW>=0 or RS>=0 or what in('body','bare'): r.film_transparent=True; r.image_settings.color_mode='RGBA'
+ON=int(what[-1]) if what.startswith('only') else -1      # onlyN: instrument N alone, for its outline
+if ON>=0:
+    for q,e in enumerate(E):
+        for o in e.children_recursive: o.hide_render=q!=ON
+if BW>=0 or RS>=0 or ON>=0 or what in('body','bare'): r.film_transparent=True; r.image_settings.color_mode='RGBA'
 else: r.image_settings.color_mode='RGB'
 if what=='night' and 0: pass
 nm=what

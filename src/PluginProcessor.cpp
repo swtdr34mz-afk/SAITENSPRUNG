@@ -57,9 +57,9 @@ void StringsProcessor::controls(bool now)
 /* 64 more samples of the players */
 void StringsProcessor::more(float a, float b)
 {
-    float L[ss::Q], R[ss::Q]; bool any = false; for (auto &d : band->desk) any |= d.on; if (any) asleep = 0; else if (asleep < 1 << 20) asleep++;
-    controls(false); if (!made || asleep > 750 * 6) { std::fill(L, L + ss::Q, 0.f); std::fill(R, R + ss::Q, 0.f); for (int i = 0; i < 4; i++) shown[i] = 0; }
-    else { band->render(L, R); for (int i = 0; i < 4; i++) { shown[i] = band->show[i]; bows[i] = band->bow[i]; } }
+    float L[ss::Q], R[ss::Q]; bool any = band->ns > 0; for (auto &d : band->desk) any |= d.on; if (any) asleep = 0; else if (asleep < 1 << 20) asleep++;
+    controls(false); if (!made || asleep > 750 * 6) { std::fill(L, L + ss::Q, 0.f); std::fill(R, R + ss::Q, 0.f); for (int i = 0; i < 4; i++) { shown[i] = 0; for (auto &q : strung[i]) q = 0; } }
+    else { band->render(L, R); for (int i = 0; i < 4; i++) { shown[i] = band->show[i]; bows[i] = band->arm[i].at; for (int k = 0; k < 4; k++) strung[i][k] = band->arm[i].string[k]; } }
     for (int i = 0; i < ss::Q; i++) { const float f = gain * (a + (b - a) * (float)i / ss::Q); const auto k = (size_t)((wrote + i) & (RING - 1)); ring[0][k] = L[i] * f; ring[1][k] = R[i] * f; if (!std::isfinite(L[i]) || !std::isfinite(R[i])) { ring[0][k] = ring[1][k] = 0; asleep = -1; } }
     wrote += ss::Q; if (asleep < 0) { band->prepare(&tones->tank, &tones->rooms); asleep = 0; }
 }

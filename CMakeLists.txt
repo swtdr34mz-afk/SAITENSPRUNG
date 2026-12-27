@@ -106,7 +106,7 @@ if(ST_TOOLS)
         JUCE_USE_XRANDR=0 JUCE_USE_XINERAMA=0 JUCE_USE_XSHM=0 JUCE_USE_XRENDER=0 JUCE_USE_XCURSOR=0
         JUCE_MODAL_LOOPS_PERMITTED=1)
     juce_add_binary_data(STToolData SOURCES ${ST_DATA})
-    foreach(t st_test)
+    foreach(t st_test film)
         juce_add_console_app(${t} PRODUCT_NAME "${t}")
         target_sources(${t} PRIVATE tools/${t}.cpp ${ST_SOURCES})
         target_include_directories(${t} PRIVATE ${ST_INCLUDES})

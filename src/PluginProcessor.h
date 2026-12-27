@@ -63,6 +63,7 @@ public:
     int choice(int p) const { return juce::roundToInt(value(p)); }
     float soundOf(int g) const { return shown[g].load(); }      /* how loud bass, cello, viola, violin are, for the picture */
     float bowOf(int g) const { return bows[g].load(); }         /* and where their bows are, -1..1 */
+    float stringOf(int g, int k) const { return strung[g][k].load(); }      /* how loud each string is, 0: the lowest */
     int need() const;                                            /* the recordings this sound plays */
     bool loaded() const { return tones->ready(need()); }
     juce::String userName() const { const juce::ScopedLock l(nameLock); return user; }
@@ -81,7 +82,7 @@ private:
     /* the players work at 48 kHz; what the host wants is read from their sound with a 32 point filter */
     std::vector<float> ring[2]; juce::int64 wrote = 0; double readAt = 0, stepBy = 1; std::vector<float> sincs; bool same = true;
     float cc2 = 1, cc11 = 1, wheel = 0, press1 = 0, vol = 1, gain = .08f, hall = .3f;
-    juce::RangedAudioParameter *params[sp::NPARAM] {}; std::atomic<float> *raw[sp::NPARAM] {}; std::atomic<float> shown[4] {}, bows[4] {};
+    juce::RangedAudioParameter *params[sp::NPARAM] {}; std::atomic<float> *raw[sp::NPARAM] {}; std::atomic<float> shown[4] {}, bows[4] {}; std::atomic<float> strung[4][4] {};
     juce::CriticalSection nameLock; juce::String user;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(StringsProcessor)
 };
