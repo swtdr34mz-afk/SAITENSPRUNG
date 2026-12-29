@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
 
 ## 1.1
 - CONCERT, a new switch: how the quartet and the orchestra sit. Off, modern: basses in the middle, the higher the wider, violins to both sides. On, concert: from the bass on the left to the violins on the right, as on the stage

@@ -84,7 +84,7 @@ void StringsProcessor::handle(const juce::MidiMessage &m)
     else if (m.isAftertouch()) press1 = (float)m.getAfterTouchValue() / 127.f;
     else if (m.isAllSoundOff()) b.silence();
     else if (m.isAllNotesOff()) b.allOff();
-    else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; switch (m.getControllerNumber()) { case 1: wheel = x; break; case 2: cc2 = .05f + 1.05f * x; break; case 11: cc11 = x; break; case 64: b.foot(x >= .5f); break; default: break; } }
+    else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; switch (m.getControllerNumber()) { case 1: wheel = x; break; case 2: cc2 = .05f + 1.05f * x; break; case 11: cc11 = x; break; case 64: b.foot(x >= .5f); break; case 121: b.foot(false); break; default: break; } }
 }
 void StringsProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
 {
