@@ -3,6 +3,7 @@
 /* The night: double bass, cello, viola and violin close up, one lamp on the left, heavy velvet behind them. What sounds glows out
  * of its f-holes, its bow leaves the hook, its string swings. The front is the belly of an old cello. All parts are rendered 3D models (tools/design), this code only turns, moves and lights them. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "Velvet.h"
@@ -130,5 +131,6 @@ private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card;
     double wanted() const;
     StringsProcessor &proc; bool ready = false; double nearBefore = 0;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(StringsEditor)
 };
